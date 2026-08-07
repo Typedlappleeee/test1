@@ -3,177 +3,182 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>NASDANQ — deposit your meme</title>
-<meta name="description" content="NASDANQ: the open meme exchange. Anyone can deposit a meme. Every meme gets a ticker. Parody project — no token, nothing for sale." />
+<title>NASDANQ — the meme stock market</title>
+<meta name="description" content="$NASDANQ, the meme stock market. Anyone can deposit a meme and it goes on the board forever. Contract address, brand assets and the community meme vault." />
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml" />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="NASDANQ — the meme stock market" />
+<meta property="og:description" content="Anyone can deposit a meme. It goes on the board. Forever." />
+<meta property="og:image" content="brand/og.svg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="NASDANQ — the meme stock market" />
+<meta name="twitter:description" content="Anyone can deposit a meme. It goes on the board. Forever." />
+<meta name="twitter:image" content="brand/og.svg" />
+
 <style>
   :root{
-    --bg:#05070d; --panel:#0a0f1a; --panel-2:#0d1424; --line:#1c2942;
+    --bg:#05070d; --panel:#0a0f1a; --panel-2:#0d1424; --line:#1c2942; --line-2:#2a3d5c;
     --ink:#e6edf7; --dim:#8296b4; --faint:#4d5f7d;
-    --up:#22c55e; --down:#f43f5e; --acc:#a78bfa; --acc-2:#38bdf8; --gold:#facc15;
+    --green:#22c55e; --green-2:#4ade80; --cyan:#22d3ee; --violet:#a78bfa; --red:#f43f5e; --gold:#facc15;
     --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --brand:linear-gradient(96deg,var(--green-2),var(--cyan) 46%,var(--violet));
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{
     margin:0; background:var(--bg); color:var(--ink); font-family:var(--mono);
-    font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+    font-size:15px; line-height:1.62; -webkit-font-smoothing:antialiased;
     background-image:
-      radial-gradient(900px 500px at 15% -10%, rgba(167,139,250,.16), transparent 60%),
-      radial-gradient(800px 460px at 90% 0%, rgba(34,197,94,.12), transparent 60%);
+      radial-gradient(1000px 560px at 12% -12%, rgba(34,197,94,.16), transparent 62%),
+      radial-gradient(900px 500px at 92% -4%, rgba(167,139,250,.14), transparent 62%);
   }
-  /* CRT scanlines, because it is legally required on a page like this */
   body::after{
-    content:""; position:fixed; inset:0; pointer-events:none; z-index:99; opacity:.35;
-    background:repeating-linear-gradient(180deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px);
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:99; opacity:.32;
+    background:repeating-linear-gradient(180deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px);
   }
-  a{color:var(--acc-2); text-decoration:none}
+  a{color:var(--cyan); text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:1080px; margin:0 auto; padding:0 20px}
+  .wrap{max-width:1060px; margin:0 auto; padding:0 20px}
+  h2{font-size:12px; letter-spacing:3.4px; color:var(--faint); margin:0 0 10px; font-weight:700}
+  h2::before{content:"// "; color:var(--violet)}
+  .lede{font-size:24px; font-weight:700; letter-spacing:-.4px; margin:0 0 10px}
+  .sub{color:var(--dim); max-width:680px; margin:0 0 26px}
+  section{padding:58px 0; border-top:1px solid var(--line)}
 
-  /* ── ticker tape ─────────────────────────────────────────── */
-  .tape{
-    position:sticky; top:0; z-index:50; border-bottom:1px solid var(--line);
-    background:rgba(5,7,13,.92); backdrop-filter:blur(8px); overflow:hidden;
-  }
-  .tape__rail{display:flex; gap:34px; white-space:nowrap; padding:9px 0; width:max-content; animation:slide 42s linear infinite}
+  /* ── tape ────────────────────────────────────────────── */
+  .tape{position:sticky; top:0; z-index:60; border-bottom:1px solid var(--line);
+    background:rgba(5,7,13,.93); backdrop-filter:blur(8px); overflow:hidden}
+  .tape__rail{display:flex; gap:38px; white-space:nowrap; padding:9px 0; width:max-content;
+    animation:slide 46s linear infinite}
   .tape:hover .tape__rail{animation-play-state:paused}
-  .tape__item{font-size:12.5px; letter-spacing:.4px; color:var(--dim)}
-  .tape__item b{color:var(--ink); font-weight:700}
-  .tape__item i{font-style:normal}
-  .tape__item i.up{color:var(--up)} .tape__item i.down{color:var(--down)}
+  .tape__item{font-size:12px; letter-spacing:1.2px; color:var(--faint); text-transform:uppercase}
+  /* never uppercase the address — the mixed case IS the EIP-55 checksum */
+  .tape__item b{color:var(--ink); font-weight:700; text-transform:none}
+  .tape__item b.on{color:var(--green)}
   @keyframes slide{from{transform:translateX(0)} to{transform:translateX(-50%)}}
   @media (prefers-reduced-motion:reduce){.tape__rail{animation:none}}
 
-  /* ── hero ────────────────────────────────────────────────── */
-  header.hero{padding:70px 0 46px; text-align:center; position:relative}
-  .badge{
-    display:inline-block; font-size:11px; letter-spacing:2.4px; color:var(--acc);
-    border:1px solid var(--line); border-radius:999px; padding:5px 14px; margin-bottom:26px;
-    background:var(--panel);
-  }
+  /* ── hero ────────────────────────────────────────────── */
+  .hero{padding:64px 0 46px; text-align:center}
+  .hero__coin{width:132px; height:132px; margin:0 auto 26px; display:block; filter:drop-shadow(0 12px 40px rgba(34,197,94,.28))}
+  .hero__ticker{font-size:13px; letter-spacing:6px; color:var(--violet); margin:0 0 6px}
   .logo{
-    font-size:clamp(38px,9.5vw,86px); font-weight:800; letter-spacing:-1px; margin:0;
-    background:linear-gradient(96deg,var(--up),var(--acc-2) 42%,var(--acc) 78%,var(--gold));
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-    position:relative; animation:flicker 7s infinite;
+    font-size:clamp(46px,11.5vw,104px); font-weight:800; letter-spacing:-1.5px; margin:0; line-height:1;
+    background:var(--brand); -webkit-background-clip:text; background-clip:text; color:transparent;
+    position:relative; animation:flicker 8s infinite;
   }
-  @keyframes flicker{0%,96%,100%{opacity:1} 97%{opacity:.72} 98.5%{opacity:.94}}
-  .logo::after{
-    content:"NASDANQ"; position:absolute; inset:0; color:var(--down); opacity:.35; z-index:-1;
-    animation:glitch 5.5s infinite steps(1);
-  }
-  @keyframes glitch{0%,92%,100%{transform:translate(0)} 93%{transform:translate(2px,-2px)} 95%{transform:translate(-2px,1px)}}
-  .tagline{color:var(--dim); max-width:640px; margin:14px auto 0; font-size:15px}
-  .tagline b{color:var(--ink)}
-  .cta{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:32px}
-  .btn{
-    display:inline-block; padding:12px 22px; border-radius:8px; font-size:13.5px; font-weight:700;
-    letter-spacing:.6px; border:1px solid var(--line); background:var(--panel); color:var(--ink);
-    transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
-  }
-  .btn:hover{transform:translateY(-2px); border-color:var(--acc); text-decoration:none; box-shadow:0 8px 26px rgba(167,139,250,.18)}
-  .btn--go{background:linear-gradient(120deg,rgba(34,197,94,.18),rgba(56,189,248,.18)); border-color:rgba(34,197,94,.5)}
-  .btn--go:hover{border-color:var(--up); box-shadow:0 8px 26px rgba(34,197,94,.22)}
+  @keyframes flicker{0%,96%,100%{opacity:1} 97%{opacity:.74} 98.6%{opacity:.93}}
+  .strap{font-size:14px; letter-spacing:5.5px; color:var(--dim); margin:16px 0 0}
+  .pitch{color:var(--dim); max-width:600px; margin:22px auto 0}
+  .pitch b{color:var(--ink)}
 
-  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:44px}
-  .stat{border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:16px 12px}
-  .stat b{display:block; font-size:24px; color:var(--up); letter-spacing:-.5px}
-  .stat > span{font-size:10.5px; letter-spacing:1.6px; color:var(--faint)}
-
-  /* ── sections ────────────────────────────────────────────── */
-  section{padding:56px 0; border-top:1px solid var(--line)}
-  h2{
-    font-size:12px; letter-spacing:3.4px; color:var(--faint); margin:0 0 8px; font-weight:700;
+  /* ── contract address ────────────────────────────────── */
+  .ca{margin:36px auto 0; max-width:720px; border:1px solid var(--line-2); border-radius:14px;
+    background:linear-gradient(180deg,var(--panel-2),var(--panel)); padding:18px; text-align:left}
+  .ca__label{font-size:10px; letter-spacing:2.6px; color:var(--faint); display:flex; justify-content:space-between; gap:10px}
+  .ca__label span:last-child{color:var(--green)}
+  .ca__row{display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap}
+  .ca__addr{
+    flex:1 1 320px; min-width:0; font-size:14.5px; color:var(--ink); background:#04070c;
+    border:1px solid var(--line); border-radius:9px; padding:11px 13px; overflow-x:auto; white-space:nowrap;
+    user-select:all;
   }
-  h2::before{content:"// "; color:var(--acc)}
-  .lede{font-size:23px; font-weight:700; letter-spacing:-.4px; margin:0 0 10px}
-  .sub{color:var(--dim); max-width:660px; margin:0 0 28px}
+  .ca__copy{
+    border:1px solid rgba(34,197,94,.55); background:rgba(34,197,94,.14); color:var(--ink);
+    font-family:var(--mono); font-size:12.5px; font-weight:700; letter-spacing:1px; padding:11px 18px;
+    border-radius:9px; cursor:pointer; transition:.15s ease;
+  }
+  .ca__copy:hover{background:rgba(34,197,94,.24); transform:translateY(-1px)}
+  .ca__copy.done{background:var(--green); color:#04070c; border-color:var(--green)}
+  .ca__hint{font-size:11.5px; color:var(--faint); margin:11px 0 0}
+  .ca__hint b{color:var(--gold)}
 
-  /* ── deposit steps ───────────────────────────────────────── */
-  .steps{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px}
+  .cta{display:flex; gap:11px; justify-content:center; flex-wrap:wrap; margin-top:26px}
+  .btn{display:inline-block; padding:12px 22px; border-radius:9px; font-size:13px; font-weight:700;
+    letter-spacing:.8px; border:1px solid var(--line-2); background:var(--panel); color:var(--ink);
+    transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease}
+  .btn:hover{transform:translateY(-2px); border-color:var(--violet); text-decoration:none; box-shadow:0 8px 26px rgba(167,139,250,.18)}
+  .btn--go{background:linear-gradient(120deg,rgba(34,197,94,.2),rgba(34,211,238,.18)); border-color:rgba(34,197,94,.55)}
+  .btn--go:hover{border-color:var(--green); box-shadow:0 8px 26px rgba(34,197,94,.24)}
+
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr)); gap:12px; margin-top:42px}
+  .stat{border:1px solid var(--line); background:var(--panel); border-radius:11px; padding:16px 12px}
+  .stat > b{display:block; font-size:25px; color:var(--green); letter-spacing:-.5px}
+  .stat > span{font-size:10px; letter-spacing:1.7px; color:var(--faint)}
+
+  /* ── origin story ────────────────────────────────────── */
+  .story{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin-top:8px}
+  .story article{border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:20px; position:relative; overflow:hidden}
+  .story article::before{content:attr(data-y); position:absolute; right:12px; top:0; font-size:46px;
+    font-weight:800; color:var(--violet); opacity:.12; line-height:1.1}
+  .story h3{margin:0 0 6px; font-size:14.5px}
+  .story p{margin:0; color:var(--dim); font-size:13px}
+
+  /* ── deposit ─────────────────────────────────────────── */
+  .steps{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
   .step{border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:20px; position:relative; overflow:hidden}
-  .step::before{
-    content:attr(data-n); position:absolute; right:12px; top:2px; font-size:60px; font-weight:800;
-    color:var(--acc); opacity:.11; line-height:1;
-  }
-  .step h3{margin:0 0 6px; font-size:15px}
-  .step p{margin:0; color:var(--dim); font-size:13.5px}
-  pre{
-    background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:18px;
-    overflow-x:auto; font-size:13px; line-height:1.75; color:var(--ink); margin:20px 0 0;
-  }
-  pre .c{color:var(--faint)} pre .k{color:var(--acc)} pre .s{color:var(--up)}
+  .step::before{content:attr(data-n); position:absolute; right:12px; top:0; font-size:58px; font-weight:800;
+    color:var(--green); opacity:.12; line-height:1.1}
+  .step h3{margin:0 0 6px; font-size:14.5px}
+  .step p{margin:0; color:var(--dim); font-size:13px}
+  pre{background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:18px;
+    overflow-x:auto; font-size:12.5px; line-height:1.8; color:var(--ink); margin:20px 0 0}
+  pre .c{color:var(--faint)} pre .k{color:var(--violet)} pre .s{color:var(--green-2)}
 
-  /* ── listings board ──────────────────────────────────────── */
-  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(228px,1fr)); gap:14px}
-  .asset{
-    border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden;
-    display:flex; flex-direction:column; transition:transform .16s ease, border-color .16s ease;
-  }
-  .asset:hover{transform:translateY(-4px); border-color:var(--acc)}
-  .asset.up{box-shadow:inset 0 2px 0 var(--up)}
-  .asset.down{box-shadow:inset 0 2px 0 var(--down)}
-  .asset__frame{position:relative; aspect-ratio:1/1; background:var(--panel-2); border-bottom:1px solid var(--line)}
-  .asset__frame img{width:100%; height:100%; object-fit:cover; display:block}
-  .asset__sector{
-    position:absolute; left:8px; top:8px; font-size:9px; letter-spacing:1.4px; padding:3px 7px;
-    border-radius:4px; background:rgba(5,7,13,.82); border:1px solid var(--line); color:var(--dim);
-  }
-  .asset__head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:12px 12px 0}
-  .asset__head h3{margin:0; font-size:15px; letter-spacing:.4px}
-  .asset__quote{font-size:12px; color:var(--dim)}
-  .asset__quote em{font-style:normal; display:block; font-size:11px; text-align:right}
-  .asset.up .asset__quote em{color:var(--up)} .asset.down .asset__quote em{color:var(--down)}
-  .asset__name{margin:6px 12px 0; font-size:12.5px; color:var(--ink)}
-  .asset__blurb{margin:4px 12px 12px; font-size:11.5px; color:var(--dim); line-height:1.55; flex:1}
-  .asset__foot{
-    display:flex; justify-content:space-between; gap:8px; font-size:10px; color:var(--faint);
-    border-top:1px solid var(--line); padding:9px 12px;
-  }
-  .asset--slot{
-    display:flex; align-items:center; justify-content:center; text-align:center; padding:26px 16px;
-    border-style:dashed; color:var(--dim); font-size:13px; min-height:200px;
-  }
-  .asset--slot:hover{border-color:var(--up); color:var(--ink)}
+  /* ── vault ───────────────────────────────────────────── */
+  .wall{display:grid; grid-template-columns:repeat(auto-fill,minmax(238px,1fr)); gap:14px}
+  .meme{margin:0; border:1px solid var(--line); border-radius:12px; background:var(--panel);
+    overflow:hidden; display:flex; flex-direction:column; transition:transform .16s ease, border-color .16s ease}
+  .meme:hover{transform:translateY(-4px); border-color:var(--green)}
+  .meme__frame{aspect-ratio:1/1; background:var(--panel-2); border-bottom:1px solid var(--line)}
+  .meme__frame img{width:100%; height:100%; object-fit:cover; display:block}
+  .meme figcaption{padding:13px; display:flex; flex-direction:column; gap:5px; flex:1}
+  .meme h3{margin:0; font-size:14px}
+  .meme p{margin:0; font-size:11.5px; color:var(--dim); line-height:1.55; flex:1}
+  .meme span{font-size:10px; color:var(--faint)}
+  .slot{display:flex; align-items:center; justify-content:center; text-align:center; min-height:220px;
+    border:1px dashed var(--line-2); border-radius:12px; color:var(--dim); font-size:13px; padding:24px;
+    transition:.16s ease}
+  .slot:hover{border-color:var(--green); color:var(--ink); text-decoration:none; transform:translateY(-4px)}
 
-  /* ── tokenomics ──────────────────────────────────────────── */
-  .bars{display:grid; gap:9px; margin-top:6px}
-  .bar{display:grid; grid-template-columns:112px 1fr 46px; align-items:center; gap:12px; font-size:12px}
-  .bar span:first-child{color:var(--dim)}
-  .bar i{display:block; height:9px; border-radius:5px; background:linear-gradient(90deg,var(--up),var(--acc-2))}
-  .bar b{text-align:right; color:var(--faint); font-weight:600}
-  table{width:100%; border-collapse:collapse; margin-top:26px; font-size:13px}
-  th,td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--line)}
-  th{color:var(--faint); font-size:10.5px; letter-spacing:1.6px; font-weight:700}
-  td.num{text-align:right; color:var(--up)}
+  /* ── verify ──────────────────────────────────────────── */
+  .verify{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px}
+  .vcard{border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:18px}
+  .vcard h3{margin:0 0 6px; font-size:13.5px; color:var(--ink)}
+  .vcard p{margin:0 0 12px; font-size:12.5px; color:var(--dim)}
+  .vcard a{font-size:12.5px; font-weight:700}
 
-  /* ── warning ─────────────────────────────────────────────── */
-  .warn{
-    border:1px solid rgba(244,63,94,.42); background:rgba(244,63,94,.07);
-    border-radius:12px; padding:22px; margin-top:8px;
-  }
-  .warn h3{margin:0 0 8px; color:var(--down); font-size:14px; letter-spacing:1.4px}
-  .warn p{margin:0 0 10px; color:var(--dim); font-size:13.5px}
-  .warn p:last-child{margin:0}
-  .warn b{color:var(--ink)}
+  /* ── risk ────────────────────────────────────────────── */
+  .risk{border:1px solid rgba(244,63,94,.4); background:rgba(244,63,94,.06); border-radius:12px; padding:22px}
+  .risk h3{margin:0 0 10px; color:var(--red); font-size:13.5px; letter-spacing:1.6px}
+  .risk ul{margin:0; padding-left:20px; color:var(--dim); font-size:13.5px}
+  .risk li{margin-bottom:8px}
+  .risk li:last-child{margin-bottom:0}
+  .risk b{color:var(--ink)}
 
-  footer{border-top:1px solid var(--line); padding:34px 0 60px; text-align:center; color:var(--faint); font-size:12px}
-  footer b{color:var(--dim)}
+  footer{border-top:1px solid var(--line); padding:34px 0 64px; text-align:center; color:var(--faint); font-size:12px}
+  footer img{width:38px; height:38px; opacity:.85; margin-bottom:12px}
+  footer p{margin:6px 0}
 </style>
 </head>
 <body>
 
-<div class="tape" aria-label="Meme ticker tape">
+<div class="tape" aria-label="NASDANQ ticker tape">
   <div class="tape__rail">
 <!-- tape:start -->
-        <span class="tape__item"><b>$STONK</b> 754.33 <i class="down">▼ 11.64%</i></span>
-        <span class="tape__item"><b>$DOGE</b> 619.97 <i class="down">▼ 15.68%</i></span>
-        <span class="tape__item"><b>$RARE</b> 334.62 <i class="down">▼ 7.09%</i></span>
-        <span class="tape__item"><b>$THISF</b> 209.10 <i class="up">▲ 16.46%</i></span>
-        <span class="tape__item"><b>$STONK</b> 754.33 <i class="down">▼ 11.64%</i></span>
-        <span class="tape__item"><b>$DOGE</b> 619.97 <i class="down">▼ 15.68%</i></span>
-        <span class="tape__item"><b>$RARE</b> 334.62 <i class="down">▼ 7.09%</i></span>
-        <span class="tape__item"><b>$THISF</b> 209.10 <i class="up">▲ 16.46%</i></span>
+        <span class="tape__item"><b>$NASDANQ</b> the meme stock market</span>
+        <span class="tape__item">CA <b>0x51Fb76BE…816b4fEa</b></span>
+        <span class="tape__item">3 memes in the vault</span>
+        <span class="tape__item">deposit window <b class="on">OPEN</b></span>
+        <span class="tape__item">anyone can deposit · no account · no wallet</span>
+        <span class="tape__item">the memes are the asset</span>
+        <span class="tape__item"><b>$NASDANQ</b> the meme stock market</span>
+        <span class="tape__item">CA <b>0x51Fb76BE…816b4fEa</b></span>
+        <span class="tape__item">3 memes in the vault</span>
+        <span class="tape__item">deposit window <b class="on">OPEN</b></span>
+        <span class="tape__item">anyone can deposit · no account · no wallet</span>
+        <span class="tape__item">the memes are the asset</span>
 <!-- tape:end -->
   </div>
 </div>
@@ -181,195 +186,264 @@
 <div class="wrap">
 
   <header class="hero">
-    <span class="badge">PARODY EXCHANGE · EST. 2017 · RE-EST. TODAY</span>
+    <img class="hero__coin" src="brand/coin.svg" alt="NASDANQ coin mark" />
+    <p class="hero__ticker">$NASDANQ</p>
     <h1 class="logo">NASDANQ</h1>
-    <p class="tagline">
-      The open meme exchange. <b>Anyone can deposit a meme.</b> Every deposit gets a ticker,
-      a quote, and a permanent seat on the board. The memes are the asset — that was always the point.
+    <p class="strap">THE MEME STOCK MARKET</p>
+    <p class="pitch">
+      The meme that decided memes were an asset class — and was, in the ways that mattered, correct.
+      <b>Anyone can deposit a meme here.</b> It goes on the board and it stays there.
     </p>
+
+    <div class="ca">
+      <div class="ca__label"><span>CONTRACT ADDRESS · $NASDANQ</span><span id="ca-check">✓ EIP-55 CHECKSUM VALID</span></div>
+      <div class="ca__row">
+        <code class="ca__addr" id="ca-addr">0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa</code>
+        <button class="ca__copy" id="ca-copy" type="button">COPY</button>
+      </div>
+      <p class="ca__hint">
+        <b>Always check the address against an official channel before you act on it.</b>
+        This one is verifiable from the repo: <code>node scripts/verify-address.js</code> recomputes
+        its checksum from scratch and confirms every copy on this site matches.
+      </p>
+    </div>
+
     <div class="cta">
       <a class="btn btn--go" href="#deposit">▸ DEPOSIT YOUR MEME</a>
-      <a class="btn" href="#board">VIEW THE BOARD</a>
-      <a class="btn" href="WHITEPAPER.md">WHITEPAPER</a>
+      <a class="btn" href="#vault">THE VAULT</a>
+      <a class="btn" href="#verify">VERIFY</a>
+      <a class="btn" href="BRAND.md">BRAND KIT</a>
     </div>
+
     <div class="stats">
-      <div class="stat"><b><span id="listed-count">4</span></b><span>MEMES LISTED</span></div>
+      <div class="stat"><b><span id="meme-count">3</span></b><span>MEMES IN THE VAULT</span></div>
       <div class="stat"><b>∞</b><span>OPEN SLOTS</span></div>
-      <div class="stat"><b>0</b><span>TOKENS FOR SALE</span></div>
+      <div class="stat"><b>1</b><span>TOKEN, NO OTHERS</span></div>
       <div class="stat"><b>0</b><span>DEPENDENCIES</span></div>
     </div>
   </header>
 
+  <section id="story">
+    <h2>THE MEME</h2>
+    <p class="lede">Where NASDANQ comes from.</p>
+    <p class="sub">
+      It started as a joke about how the internet already talks about memes: inception, hype,
+      saturation, revival, terminal decline. Someone noticed that's a market, and named it after the
+      exchange it was obviously parodying.
+    </p>
+    <div class="story">
+      <article data-y="2017">
+        <h3>r/MemeEconomy</h3>
+        <p>A subreddit trading memes like securities, entirely in character. "Invest in Harambe, buy the dip."</p>
+      </article>
+      <article data-y="…">
+        <h3>The fake exchange</h3>
+        <p>NASDANQ: the meme stock market. A parody ticker board that took the bit further than anyone expected.</p>
+      </article>
+      <article data-y="NOW">
+        <h3>The board is open</h3>
+        <p>Same joke, one addition: the board is a public repo, so the memes on it are chosen by whoever shows up.</p>
+      </article>
+    </div>
+  </section>
+
   <section id="deposit">
     <h2>DEPOSIT</h2>
-    <p class="lede">Put your meme on the coin.</p>
+    <p class="lede">Put your meme on the board.</p>
     <p class="sub">
-      A deposit is a pull request. Drop your image in <code>memes/assets/</code>, add four lines to
-      <code>memes/index.json</code>, and the Listing Committee (a CI script, and it is merciless about
-      trailing commas) does the rest. No account, no wallet, no gas, no permission needed.
+      A deposit is a pull request. Drop your image in <code>memes/assets/</code>, add five lines to
+      <code>memes/index.json</code>, open the PR. CI checks it and the board rebuilds itself.
+      No account, no wallet, no signature, no gas — and nothing to pay.
     </p>
 
     <div class="steps">
       <div class="step" data-n="1">
-        <h3>Fork &amp; drop</h3>
-        <p>Add your meme to <code>memes/assets/</code>. SVG, PNG, JPG, GIF or WebP, 512KB max.</p>
+        <h3>Drop it in</h3>
+        <p>Your image goes in <code>memes/assets/</code>. SVG, PNG, JPG, GIF or WebP, 512KB max.</p>
       </div>
       <div class="step" data-n="2">
-        <h3>Claim a ticker</h3>
-        <p>3–6 characters, A–Z and 0–9, not already taken. This is the fun part, take it seriously.</p>
+        <h3>Write the caption</h3>
+        <p>One line, deadpan, 160 characters. This is the part people actually read.</p>
       </div>
       <div class="step" data-n="3">
         <h3>Open the PR</h3>
-        <p>CI validates the listing and rebuilds the board. Merge, and your meme trades forever.</p>
+        <p>CI validates it, the board rebuilds, and your meme is on the floor for good.</p>
       </div>
     </div>
 
-<pre><span class="c"># 1 · fork, then drop the image in</span>
+<pre><span class="c"># 1 · drop the image in</span>
 cp ~/my-best-meme.png memes/assets/<span class="s">brainlet.png</span>
 
 <span class="c"># 2 · add your entry to memes/index.json</span>
 {
-  <span class="k">"ticker"</span>: <span class="s">"BRNLT"</span>,
-  <span class="k">"name"</span>:   <span class="s">"Expanding Brainlet"</span>,
-  <span class="k">"file"</span>:   <span class="s">"assets/brainlet.png"</span>,
-  <span class="k">"author"</span>: <span class="s">"@your-handle"</span>,
-  <span class="k">"sector"</span>: <span class="s">"DEEP FRIED"</span>,
-  <span class="k">"blurb"</span>:  <span class="s">"Four panels. One thesis. Zero peer review."</span>
+  <span class="k">"id"</span>:      <span class="s">"expanding-brainlet"</span>,
+  <span class="k">"title"</span>:   <span class="s">"Expanding Brainlet"</span>,
+  <span class="k">"file"</span>:    <span class="s">"assets/brainlet.png"</span>,
+  <span class="k">"author"</span>:  <span class="s">"@your-handle"</span>,
+  <span class="k">"caption"</span>: <span class="s">"Four panels. One thesis. Zero peer review."</span>
 }
 
-<span class="c"># 3 · check it yourself before the committee does</span>
-node scripts/validate.js   <span class="c"># rejects you politely</span>
-node scripts/build.js      <span class="c"># rebuilds this page</span>
+<span class="c"># 3 · check it before CI does, then rebuild the board</span>
+node scripts/validate.js
+node scripts/build.js
 
 <span class="c"># 4 · ship it</span>
-git commit -am <span class="s">"list \$BRNLT"</span> &amp;&amp; git push</pre>
+git add -A &amp;&amp; git commit -m <span class="s">"deposit: expanding brainlet"</span> &amp;&amp; git push</pre>
   </section>
 
-  <section id="board">
-    <h2>THE BOARD</h2>
-    <p class="lede">Currently listed.</p>
+  <section id="vault">
+    <h2>THE VAULT</h2>
+    <p class="lede">What's on the board.</p>
     <p class="sub">
-      Quotes are a hash of the ticker. They move for the same reason real ones do — someone
-      wrote a function — but at least ours is in <code>scripts/build.js</code> where you can read it.
+      Every meme here was deposited by somebody. No prices, no rankings, no per-meme tokens —
+      there is one token, <b>$NASDANQ</b>, and these are memes.
     </p>
-    <div class="grid">
-<!-- listings:start -->
-        <article class="asset down">
-          <div class="asset__frame">
-            <img src="memes/assets/stonk.svg" alt="Stonks Man" loading="lazy" />
-            <span class="asset__sector">BLUE CHIP</span>
+    <div class="wall">
+<!-- vault:start -->
+        <figure class="meme">
+          <div class="meme__frame">
+            <img src="memes/assets/trading-floor.svg" alt="The Floor" loading="lazy" />
           </div>
-          <header class="asset__head">
-            <h3>$STONK</h3>
-            <span class="asset__quote">754.33 <em>▼ 11.64%</em></span>
-          </header>
-          <p class="asset__name">Stonks Man</p>
-          <p class="asset__blurb">The patron saint of confidently wrong. Up only, structurally.</p>
-          <footer class="asset__foot">
+          <figcaption>
+            <h3>The Floor</h3>
+            <p>Where the memes are quoted, shouted, and immediately regretted.</p>
             <span>deposited by @nasdanq</span>
-            <span>vol 6,710</span>
-          </footer>
-        </article>
-        <article class="asset down">
-          <div class="asset__frame">
-            <img src="memes/assets/doge.svg" alt="Such Dog" loading="lazy" />
-            <span class="asset__sector">BLUE CHIP</span>
+          </figcaption>
+        </figure>
+        <figure class="meme">
+          <div class="meme__frame">
+            <img src="memes/assets/deposit-window.svg" alt="The Deposit Window" loading="lazy" />
           </div>
-          <header class="asset__head">
-            <h3>$DOGE</h3>
-            <span class="asset__quote">619.97 <em>▼ 15.68%</em></span>
-          </header>
-          <p class="asset__name">Such Dog</p>
-          <p class="asset__blurb">Much listing. Very asset. Wow liquidity.</p>
-          <footer class="asset__foot">
+          <figcaption>
+            <h3>The Deposit Window</h3>
+            <p>Open 24/7. No account, no wallet, no permission. Insert meme.</p>
             <span>deposited by @nasdanq</span>
-            <span>vol 3,478</span>
-          </footer>
-        </article>
-        <article class="asset down">
-          <div class="asset__frame">
-            <img src="memes/assets/rare.svg" alt="Rare Pepe (unverified)" loading="lazy" />
-            <span class="asset__sector">COLLECTIBLE</span>
+          </figcaption>
+        </figure>
+        <figure class="meme">
+          <div class="meme__frame">
+            <img src="memes/assets/up-only.svg" alt="Due Diligence" loading="lazy" />
           </div>
-          <header class="asset__head">
-            <h3>$RARE</h3>
-            <span class="asset__quote">334.62 <em>▼ 7.09%</em></span>
-          </header>
-          <p class="asset__name">Rare Pepe (unverified)</p>
-          <p class="asset__blurb">Provenance disputed since 2016. Trades at a permanent narrative premium.</p>
-          <footer class="asset__foot">
+          <figcaption>
+            <h3>Due Diligence</h3>
+            <p>Fundamentals: none. Thesis: it's funny. Chart drawn on a napkin.</p>
             <span>deposited by @nasdanq</span>
-            <span>vol 3,148</span>
-          </footer>
-        </article>
-        <article class="asset up">
-          <div class="asset__frame">
-            <img src="memes/assets/thisfine.svg" alt="This Is Fine" loading="lazy" />
-            <span class="asset__sector">DEFENSIVE</span>
-          </div>
-          <header class="asset__head">
-            <h3>$THISF</h3>
-            <span class="asset__quote">209.10 <em>▲ 16.46%</em></span>
-          </header>
-          <p class="asset__name">This Is Fine</p>
-          <p class="asset__blurb">Counter-cyclical. Peaks precisely when everything else craters.</p>
-          <footer class="asset__foot">
-            <span>deposited by @nasdanq</span>
-            <span>vol 2,194</span>
-          </footer>
-        </article>
-<!-- listings:end -->
-      <a class="asset asset--slot" href="#deposit">+<br />YOUR MEME<br />HERE</a>
+          </figcaption>
+        </figure>
+<!-- vault:end -->
+      <a class="slot" href="#deposit">+<br />YOUR MEME<br />HERE</a>
     </div>
   </section>
 
-  <section id="tokenomics">
-    <h2>TOKENOMICS</h2>
-    <p class="lede">420,069,000 $DANQ, distributed responsibly.</p>
-    <div class="bars">
-      <div class="bar"><span>Liquidity</span><i style="width:100%"></i><b>40%</b></div>
-      <div class="bar"><span>Depositors</span><i style="width:62.5%"></i><b>25%</b></div>
-      <div class="bar"><span>Treasury</span><i style="width:37.5%"></i><b>15%</b></div>
-      <div class="bar"><span>Meme R&amp;D</span><i style="width:25%"></i><b>10%</b></div>
-      <div class="bar"><span>Marketing</span><i style="width:22.5%"></i><b>9%</b></div>
-      <div class="bar"><span>Team</span><i style="width:2.5%"></i><b>1%</b></div>
+  <section id="verify">
+    <h2>VERIFY</h2>
+    <p class="lede">Don't take this page's word for it.</p>
+    <p class="sub">
+      A website saying an address is correct proves nothing — anyone can write one. So here are the
+      ways to check it that don't involve trusting this page.
+    </p>
+    <div class="verify">
+      <div class="vcard">
+        <h3>On a block explorer</h3>
+        <p>Look the address up yourself and read the contract, the holders and the transfers.</p>
+        <a href="https://etherscan.io/token/0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa" target="_blank" rel="noopener noreferrer">Etherscan ↗</a>
+      </div>
+      <div class="vcard">
+        <h3>On a market aggregator</h3>
+        <p>Search the address to see which chain and pairs it actually resolves to.</p>
+        <a href="https://dexscreener.com/search?q=0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa" target="_blank" rel="noopener noreferrer">Dexscreener ↗</a>
+      </div>
+      <div class="vcard">
+        <h3>From the source</h3>
+        <p>The address is typed once, in <code>token.json</code>. A script recomputes its EIP-55 checksum and fails the build if any copy drifts.</p>
+        <a href="https://github.com/Typedlappleeee/test1" target="_blank" rel="noopener noreferrer">Read the repo ↗</a>
+      </div>
     </div>
-    <table>
-      <tr><th>PARAMETER</th><th>VALUE</th></tr>
-      <tr><td>Symbol</td><td class="num">DANQ</td></tr>
-      <tr><td>Total supply</td><td class="num">420,069,000</td></tr>
-      <tr><td>Buy / sell / transfer tax</td><td class="num">0%</td></tr>
-      <tr><td>Mint function</td><td class="num">none</td></tr>
-      <tr><td>Owner / blacklist / pause</td><td class="num">none</td></tr>
-      <tr><td>Deployed at</td><td class="num">nowhere</td></tr>
-    </table>
   </section>
 
-  <section id="disclaimer">
-    <h2>THE PART THAT IS NOT A JOKE</h2>
-    <div class="warn">
-      <h3>⚠ NO TOKEN EXISTS. NOTHING IS FOR SALE.</h3>
-      <p>
-        NASDANQ is a <b>parody</b>. There is no deployed token, no presale, no whitelist, no airdrop,
-        and no "official support" account. Nobody involved will ever ask you for a wallet address,
-        a seed phrase, a signature, or money — because <b>there is nothing to buy</b>.
-      </p>
-      <p>
-        If anyone shows you a "NASDANQ token" and links this repository as proof it is legitimate,
-        <b>they are scamming you.</b> Close the tab and report them.
-      </p>
-      <p>
-        The only thing you can deposit here is a meme, and the only thing you get back is a ticker
-        symbol and the respect of your peers. Not financial advice. Not advice.
-      </p>
+  <section id="risk">
+    <h2>READ THIS PART</h2>
+    <div class="risk">
+      <h3>⚠ BEFORE YOU DO ANYTHING</h3>
+      <ul>
+        <li>
+          <b>This site never asks you for anything.</b> There is no wallet connection, no signature
+          request, no payment form, and no presale on this page — by design, and CI fails the build
+          if anyone adds one. If a "NASDANQ" page asks you to connect a wallet, it isn't this one.
+        </li>
+        <li>
+          <b>Nobody will DM you first.</b> No support agent, no admin, no giveaway. Anyone doing that
+          is an impostor. Never share a seed phrase or private key with anyone, ever, for any reason.
+        </li>
+        <li>
+          <b>Verify the address independently</b> before you act on it. Impostor tokens copy names,
+          logos and sites — an address on a webpage is a claim, not proof.
+        </li>
+        <li>
+          <b>A meme coin has no intrinsic value</b> and no team can promise it will have any. Treat
+          anything you put in as money you are prepared to lose entirely.
+        </li>
+        <li>
+          <b>Nothing here is financial advice.</b> This repo publishes a brand, a meme vault, and one
+          address. It publishes no price, no forecast, and no returns.
+        </li>
+      </ul>
     </div>
   </section>
 
   <footer>
-    <b>$DANQ</b> · the chart only goes up because it is a CSS animation<br />
-    Built with 0 dependencies, 0 tokens, and 0 plans to change either. MIT licensed.
+    <img src="brand/coin.svg" alt="" />
+    <p><b>$NASDANQ</b> · the meme stock market</p>
+    <p>Deposit your meme. It goes on the board. Forever.</p>
+    <p>MIT licensed · 0 dependencies · <a href="BRAND.md">brand kit</a> · <a href="https://github.com/Typedlappleeee/test1">source</a></p>
   </footer>
 
 </div>
+
+<script>
+  // The only script on this page. It copies text. That is all it will ever do.
+  (function () {
+    var btn = document.getElementById('ca-copy');
+    var addr = document.getElementById('ca-addr');
+    if (!btn || !addr) return;
+    var flash = function (label) {
+      btn.textContent = label;
+      btn.classList.add('done');
+      setTimeout(function () {
+        btn.textContent = 'COPY';
+        btn.classList.remove('done');
+      }, 1600);
+    };
+
+    // Select the address so it can be copied by hand. Only claims "COPIED"
+    // when a copy actually happened — telling someone an address is on their
+    // clipboard when it isn't is exactly how the wrong one gets pasted.
+    var selectAndCopy = function () {
+      var range = document.createRange();
+      range.selectNodeContents(addr);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      var copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+      flash(copied ? 'COPIED' : 'SELECTED — PRESS ⌘/CTRL+C');
+    };
+
+    btn.addEventListener('click', function () {
+      var text = addr.textContent.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          flash('COPIED');
+        }, selectAndCopy);
+      } else {
+        selectAndCopy();
+      }
+    });
+  })();
+</script>
 </body>
 </html>

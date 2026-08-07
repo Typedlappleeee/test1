@@ -1,42 +1,31 @@
 {
-  "exchange": "NASDANQ",
-  "schemaVersion": 1,
-  "listings": [
+  "vault": "NASDANQ",
+  "schemaVersion": 2,
+  "note": "The community meme vault. Anyone can add an entry — see memes/README.md. There is only one token, $NASDANQ; these are memes, not assets, and they carry no price.",
+  "memes": [
     {
-      "ticker": "STONK",
-      "name": "Stonks Man",
-      "file": "assets/stonk.svg",
+      "id": "trading-floor",
+      "title": "The Floor",
+      "file": "assets/trading-floor.svg",
       "author": "@nasdanq",
-      "listed": "2026-08-07",
-      "blurb": "The patron saint of confidently wrong. Up only, structurally.",
-      "sector": "BLUE CHIP"
+      "added": "2026-08-07",
+      "caption": "Where the memes are quoted, shouted, and immediately regretted."
     },
     {
-      "ticker": "DOGE",
-      "name": "Such Dog",
-      "file": "assets/doge.svg",
+      "id": "deposit-window",
+      "title": "The Deposit Window",
+      "file": "assets/deposit-window.svg",
       "author": "@nasdanq",
-      "listed": "2026-08-07",
-      "blurb": "Much listing. Very asset. Wow liquidity.",
-      "sector": "BLUE CHIP"
+      "added": "2026-08-07",
+      "caption": "Open 24/7. No account, no wallet, no permission. Insert meme."
     },
     {
-      "ticker": "RARE",
-      "name": "Rare Pepe (unverified)",
-      "file": "assets/rare.svg",
+      "id": "up-only",
+      "title": "Due Diligence",
+      "file": "assets/up-only.svg",
       "author": "@nasdanq",
-      "listed": "2026-08-07",
-      "blurb": "Provenance disputed since 2016. Trades at a permanent narrative premium.",
-      "sector": "COLLECTIBLE"
-    },
-    {
-      "ticker": "THISF",
-      "name": "This Is Fine",
-      "file": "assets/thisfine.svg",
-      "author": "@nasdanq",
-      "listed": "2026-08-07",
-      "blurb": "Counter-cyclical. Peaks precisely when everything else craters.",
-      "sector": "DEFENSIVE"
+      "added": "2026-08-07",
+      "caption": "Fundamentals: none. Thesis: it's funny. Chart drawn on a napkin."
     }
   ]
 }

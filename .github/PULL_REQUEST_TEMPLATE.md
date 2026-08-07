@@ -1,15 +1,14 @@
-<!-- Depositing a meme? Title this PR: list $TICKER -->
+<!-- Depositing a meme? Title this PR: deposit: <name> -->
 
 ## Deposit slip
 
 | | |
 | --- | --- |
-| **Ticker** | `$` |
-| **Meme** | |
-| **Sector** | BLUE CHIP / COLLECTIBLE / DEFENSIVE / SPECULATIVE / DEEP FRIED / WHOLESOME |
+| **Title** | |
+| **id** | |
 | **Depositor** | @ |
 
-**Why it deserves a listing** (one line, analyst voice, deadpan):
+**Caption** (one line, deadpan, ≤160 chars):
 
 >
 
@@ -19,8 +18,8 @@
 - [ ] Entry added to `memes/index.json`
 - [ ] `node scripts/validate.js` passes
 - [ ] `node scripts/build.js` run and the result committed
-- [ ] Ticker isn't already taken
-- [ ] It's a meme, not an ad — no logos, no referral links, no wallets
+- [ ] It's a meme, not an ad — no logos, no referral links, **no other tokens or tickers**
+- [ ] Nothing added that asks a visitor for a wallet, a signature, or money
 - [ ] I have the right to share this image under MIT
 
 ---

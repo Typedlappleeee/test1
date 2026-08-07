@@ -1,193 +1,155 @@
 <div align="center">
 
-```
- ███╗   ██╗ █████╗ ███████╗██████╗  █████╗ ███╗   ██╗ ██████╗
- ████╗  ██║██╔══██╗██╔════╝██╔══██╗██╔══██╗████╗  ██║██╔═══██╗
- ██╔██╗ ██║███████║███████╗██║  ██║███████║██╔██╗ ██║██║   ██║
- ██║╚██╗██║██╔══██║╚════██║██║  ██║██╔══██║██║╚██╗██║██║ ▄▄██║
- ██║ ╚████║██║  ██║███████║██████╔╝██║  ██║██║ ╚████║╚██████╔╝
- ╚═╝  ╚═══╝╚═╝  ╚═╝╚══════╝╚═════╝ ╚═╝  ╚═══╝╚═╝  ╚═══╝ ╚══▀▀═╝
-```
+<img src="brand/wordmark.svg" alt="NASDANQ — the meme stock market" width="620">
 
-### **The open meme exchange**
+# $NASDANQ
 
-**Anyone can deposit a meme. Every meme gets a ticker.**
-The memes are the asset — that was always the point.
+### The meme stock market.
 
-[![Deposit a meme](https://img.shields.io/badge/▸_DEPOSIT_YOUR_MEME-22c55e?style=for-the-badge&labelColor=05070d)](#-how-to-deposit-your-meme)
+**Anyone can deposit a meme. It goes on the board. Forever.**
 
-[![Listings](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftypedlappleeee%2Ftest1%2Fmain%2Fmemes%2Findex.json&query=%24.listings.length&label=memes%20listed&color=a78bfa&style=flat-square)](memes/index.json)
-[![Slots](https://img.shields.io/badge/open%20slots-∞-38bdf8?style=flat-square)](#-how-to-deposit-your-meme)
-[![For sale](https://img.shields.io/badge/tokens%20for%20sale-0-f43f5e?style=flat-square)](#️-the-part-that-is-not-a-joke)
-[![Deps](https://img.shields.io/badge/dependencies-0-22c55e?style=flat-square)](package.json)
+`0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa`
+
+[![Deposit](https://img.shields.io/badge/▸_DEPOSIT_YOUR_MEME-22c55e?style=for-the-badge&labelColor=05070d)](#-deposit-your-meme)
+
+[![Vault](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FTypedlappleeee%2Ftest1%2Fmain%2Fmemes%2Findex.json&query=%24.memes.length&label=memes%20in%20the%20vault&color=a78bfa&style=flat-square)](memes/index.json)
+[![Address](https://img.shields.io/badge/EIP--55_checksum-verified-22c55e?style=flat-square)](scripts/verify-address.js)
+[![Deps](https://img.shields.io/badge/dependencies-0-22d3ee?style=flat-square)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-06b6d4?style=flat-square)](LICENSE)
 
-**[▸ Open the exchange floor](index.html)** · **[▸ The board](#-the-board)** · **[▸ Whitepaper](WHITEPAPER.md)**
+**[▸ Open the site](index.html)** · **[▸ The vault](#-the-vault)** · **[▸ Brand kit](BRAND.md)** · **[▸ Verify the address](#-verify-the-address)**
 
 </div>
 
 ---
 
-## 🪙 What this is
+## 🪙 $NASDANQ
 
-$NASDANQ is a coin whose entire supply of *content* is crowdsourced. There is no
-team picking which memes are worthy. **You deposit yours, it gets listed, it
-trades forever.**
+NASDANQ is the meme that decided memes were an asset class — and was, in the ways
+that mattered, correct. It started on r/MemeEconomy in 2017: a parody exchange
+where people traded memes like securities, entirely in character, and took the bit
+much further than anyone expected.
 
-A deposit is a pull request:
+This repo is the meme's home: **the brand, the board, and the deposit window.**
 
-1. Drop your image into [`memes/assets/`](memes/assets)
-2. Add four lines to [`memes/index.json`](memes/index.json)
-3. Open the PR — CI validates it and rebuilds the board
+| | |
+| --- | --- |
+| **Name** | NASDANQ |
+| **Ticker** | `$NASDANQ` |
+| **Contract** | `0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa` |
+| **Checksum** | EIP-55 valid — [verify it yourself](#-verify-the-address) |
+| **Other tokens in this repo** | None. One token, and CI enforces it. |
 
-No account. No wallet. No gas. No permission needed. No one to ask.
-
-> ### ⚠️ And the part that is not a joke, up top where you can't miss it
-> **NASDANQ is a parody. There is no token. Nothing is for sale.** No presale,
-> no whitelist, no airdrop, no "official support" DM. Nobody here will ever ask
-> you for a wallet, a seed phrase, a signature, or money. The only thing you can
-> deposit is a meme; the only thing you get back is a ticker symbol.
-> [Full disclaimer ↓](#️-the-part-that-is-not-a-joke)
+> **Before you act on that address:** verify it independently. An address on a
+> webpage is a claim, not proof — impostor tokens copy names, logos and sites.
+> This project never asks you to connect a wallet, sign anything, or send funds,
+> and nobody from it will ever DM you first. [Read this ↓](#️-read-this-part)
 
 ---
 
-## 📥 How to deposit your meme
+## 📥 Deposit your meme
 
-### The 60-second version
+The board is a public repo, so what's on it is decided by whoever shows up.
 
 ```bash
-git clone https://github.com/typedlappleeee/test1.git nasdanq && cd nasdanq
+git clone https://github.com/Typedlappleeee/test1.git nasdanq && cd nasdanq
 
 cp ~/my-best-meme.png memes/assets/brainlet.png   # 1. drop it in
-$EDITOR memes/index.json                          # 2. claim a ticker
+$EDITOR memes/index.json                          # 2. add your entry
 node scripts/validate.js                          # 3. check yourself
 node scripts/build.js                             # 4. rebuild the board
-git commit -am "list \$BRNLT" && git push         # 5. open the PR
+git add -A && git commit -m "deposit: brainlet" && git push
 ```
 
-### Your entry in `memes/index.json`
+Your entry in [`memes/index.json`](memes/index.json):
 
 ```json
 {
-  "ticker": "BRNLT",
-  "name":   "Expanding Brainlet",
-  "file":   "assets/brainlet.png",
+  "id":      "expanding-brainlet",
+  "title":   "Expanding Brainlet",
+  "file":    "assets/brainlet.png",
   "author":  "@your-handle",
-  "sector": "DEEP FRIED",
-  "blurb":  "Four panels. One thesis. Zero peer review."
+  "caption": "Four panels. One thesis. Zero peer review."
 }
 ```
 
-### Listing rules (enforced by CI, not by vibes)
-
 | Field | Rule |
 | --- | --- |
-| `ticker` | 3–6 chars, `A–Z` and `0–9`, **must be unique** — this is the fun part, take it seriously |
-| `name` | ≤ 48 characters |
-| `file` | Lives in `memes/assets/`. SVG, PNG, JPG, GIF or WebP. **512KB max.** |
+| `id` | Lowercase slug, unique — `like-this` |
+| `title` | ≤ 48 characters |
+| `file` | In `memes/assets/`. SVG, PNG, JPG, GIF or WebP. **512KB max.** |
 | `author` | Your GitHub handle, `@like-this` |
-| `sector` | One of `BLUE CHIP` `COLLECTIBLE` `DEFENSIVE` `SPECULATIVE` `DEEP FRIED` `WHOLESOME` |
-| `blurb` | ≤ 140 characters. Write it like an analyst who has given up. |
-| `listed` | Optional, `YYYY-MM-DD` |
+| `caption` | ≤ 160 characters. Deadpan. This is the part people read. |
 
-The one editorial rule the robot can't check: **make it a meme, not an ad.** No
-logos, no referral links, no "join my Telegram," nothing that needs a wallet.
-Those PRs get closed without ceremony.
+No account, no wallet, no signature, no gas, nothing to pay. Can't use git?
+Open a [deposit issue](.github/ISSUE_TEMPLATE/deposit-a-meme.yml) and someone
+will list it for you, credited to you.
 
-Full guide: **[CONTRIBUTING.md](CONTRIBUTING.md)** · **[memes/README.md](memes/README.md)**
+**The rule CI can't check:** make it a meme, not an ad. No logos, no referral
+links, no other tickers, nothing that needs a wallet. Those get closed.
 
----
-
-## 📊 The board
-
-<!-- listings:start -->
-| Ticker | Meme | Sector | Last | Change | Deposited by |
-| --- | --- | --- | ---: | ---: | --- |
-| `$STONK` | Stonks Man | BLUE CHIP | 754.33 | 🔴 ▼ 11.64% | @nasdanq |
-| `$DOGE` | Such Dog | BLUE CHIP | 619.97 | 🔴 ▼ 15.68% | @nasdanq |
-| `$RARE` | Rare Pepe (unverified) | COLLECTIBLE | 334.62 | 🔴 ▼ 7.09% | @nasdanq |
-| `$THISF` | This Is Fine | DEFENSIVE | 209.10 | 🟢 ▲ 16.46% | @nasdanq |
-<!-- listings:end -->
-
-*Quotes are a hash of the ticker. They move for the same reason real ones do —
-someone wrote a function — except ours is 6 lines in [`scripts/build.js`](scripts/build.js)
-where you can read it. This table is generated; run `node scripts/build.js` after
-you deposit.*
+Full guide: **[memes/README.md](memes/README.md)** · **[CONTRIBUTING.md](CONTRIBUTING.md)**
 
 ---
 
-## 💰 Tokenomics
+## 🖼 The vault
 
-**420,069,000 $DANQ**, distributed with the rigor this industry is famous for:
+<!-- vault:start -->
+| | Meme | Caption | Deposited by |
+| :---: | --- | --- | --- |
+| <img src="memes/assets/trading-floor.svg" width="120" alt="The Floor"> | **The Floor** | Where the memes are quoted, shouted, and immediately regretted. | @nasdanq |
+| <img src="memes/assets/deposit-window.svg" width="120" alt="The Deposit Window"> | **The Deposit Window** | Open 24/7. No account, no wallet, no permission. Insert meme. | @nasdanq |
+| <img src="memes/assets/up-only.svg" width="120" alt="Due Diligence"> | **Due Diligence** | Fundamentals: none. Thesis: it's funny. Chart drawn on a napkin. | @nasdanq |
+<!-- vault:end -->
 
-```
- 40%  ███████████████████░░░░░░░░░░░░░░░░░░░░  Liquidity (locked in a real safe, physically)
- 25%  ████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░  Depositors — the people who bring the memes
- 15%  ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  Treasury (a shoebox)
- 10%  █████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  Meme R&D — 3 posters, full-time
-  9%  ████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  Marketing (one guy, one megaphone)
-  1%  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  Team, vested over 400 years
+*This table is generated — run `node scripts/build.js` after you deposit.*
+
+---
+
+## 🔍 Verify the address
+
+A site telling you an address is correct proves nothing; anyone can write one.
+So this repo ships the checker instead of asking for trust:
+
+```bash
+node scripts/verify-address.js
 ```
 
-[`contracts/NASDANQ.sol`](contracts/NASDANQ.sol) has **no owner, no mint, no
-blacklist, no pause, no fee switch** — 70 lines of the most boring ERC-20 you
-have ever read. That's the actual joke: the dangerous part of meme coins was
-never the memes.
+It implements keccak-256 from scratch (~60 lines, no dependencies), proves the
+implementation against known test vectors, recomputes the EIP-55 checksum of the
+address in [`token.json`](token.json), and fails if any published copy anywhere
+in the repo differs by a single character.
 
-[`contracts/MemeVault.sol`](contracts/MemeVault.sol) is the on-chain version of
-this repo — a permissionless registry where any address can deposit a meme hash
-and claim a ticker. It costs nothing but gas, takes no fee, and holds no funds.
-Neither contract is deployed anywhere.
+```
+  NASDANQ — CONTRACT ADDRESS VERIFICATION
+  ────────────────────────────────────────────────────────────
+  keccak-256 self-test          ✓ passes known vectors
+  published in token.json       0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa
+  EIP-55 canonical form         0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa
+  checksum                      ✓ valid
 
----
+  VERIFIED — one address, valid checksum, published consistently.
+```
 
-## 🗺️ Roadmap
-
-**Q1 — Denial**
-- [x] Draw the logo in ASCII, we can't afford a designer
-- [x] Ship the exchange floor
-- [x] Open the deposit window to everyone
-- [ ] Explain to a relative what this is
-
-**Q2 — Adoption**
-- [ ] 50 memes listed
-- [ ] First genuine ticker-squatting dispute
-- [ ] Community-elected Head of Vibes
-- [ ] One (1) unsolicited "wen moon"
-
-**Q3 — Institutional**
-- [ ] A hedge fund misreads our ticker and buys $4M of an unrelated company
-- [ ] Get delisted from an exchange we were never listed on
-
-**Q4 — Mars**
-- [ ] Mars
-- [ ] Post-Mars strategy TBD
+Independent of this repo: look it up on
+[Etherscan](https://etherscan.io/token/0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa)
+or [Dexscreener](https://dexscreener.com/search?q=0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa),
+and confirm it against an official channel before acting on it.
 
 ---
 
-## 🔐 Security audit
+## 🎨 Brand
 
-<details>
-<summary><b>Full audit report (click to expand)</b></summary>
+The identity is in [`brand/`](brand) and free to use — see **[BRAND.md](BRAND.md)**.
 
-<br>
+| | |
+| --- | --- |
+| [`brand/coin.svg`](brand/coin.svg) | The coin mark: an **N** built from candlesticks |
+| [`brand/wordmark.svg`](brand/wordmark.svg) | Mark + wordmark + strapline |
+| [`brand/og.svg`](brand/og.svg) | 1200×630 social card |
+| [`brand/favicon.svg`](brand/favicon.svg) | Favicon |
 
-**Auditor:** Kevin, my cousin, one semester of CS
-**Scope:** everything
-**Duration:** one (1) cup of coffee
-**Methodology:** reading it
-
-| Severity | Count | Findings |
-| --- | --- | --- |
-| 🔴 Critical | 0 | Nothing to exploit; nothing is deployed |
-| 🟠 High | 0 | |
-| 🟡 Medium | 1 | The entire premise |
-| 🔵 Low | 1 | Kevin thinks `uint256` is "a lot of numbers" |
-| ⚪ Info | 1 | Kevin would like to be paid |
-
-> *"yeah it looks fine to me, is this what you do all day?"* — Kevin, 2026
-
-</details>
+Green `#22c55e` · Cyan `#22d3ee` · Violet `#a78bfa` · Floor black `#05070d`
 
 ---
 
@@ -195,50 +157,50 @@ Neither contract is deployed anywhere.
 
 ```
 .
-├── index.html              # The exchange floor. Self-contained, no build step.
+├── index.html          # The site. Self-contained, no build step, no deps.
+├── token.json          # The contract address. Typed once, here, and nowhere else.
+├── brand/              # Coin mark, wordmark, social card, favicon
 ├── memes/
-│   ├── index.json          # ← the ledger. Your deposit goes here.
-│   ├── assets/             # ← your meme goes here.
-│   └── README.md           # Deposit guide
-├── scripts/
-│   ├── validate.js         # The Listing Committee (runs in CI)
-│   ├── build.js            # Rebuilds index.html + this README's board
-│   └── ticker.js           # Live-ish terminal ticker
-├── contracts/
-│   ├── NASDANQ.sol         # Boring, honest, undeployed ERC-20
-│   └── MemeVault.sol       # Permissionless on-chain meme registry
-└── WHITEPAPER.md           # 9 pages of confident nonsense
+│   ├── index.json      # ← the vault. Your deposit goes here.
+│   ├── assets/         # ← your meme goes here.
+│   └── README.md       # Deposit guide
+└── scripts/
+    ├── validate.js     # Checks deposits; enforces one token, one address
+    ├── build.js        # Rebuilds the board from token.json + memes/index.json
+    └── verify-address.js # keccak-256 + EIP-55, from scratch
 ```
 
-Everything runs on stock Node. There is no `package-lock.json` because there is
-nothing to lock.
+```bash
+npm run validate   # check the vault
+npm run build      # rebuild the board
+npm run verify     # re-verify the contract address
+```
+
+There's no `package-lock.json` because there's nothing to lock.
 
 ---
 
-## ⚠️ The part that is not a joke
+## ⚠️ Read this part
 
-**NASDANQ is a parody project. No token exists. Nothing is for sale.**
-
-There is no presale, no whitelist, no allocation, no airdrop, no staking, no
-"official support team." Nobody involved with this repository will ever ask you
-for a wallet address, a seed phrase, a signature, or money — because there is
-nothing to buy.
-
-**If someone shows you a "NASDANQ token" and links this repository as proof it's
-legitimate, they are scamming you.** Close the tab and report them.
-
-Nothing here is an offer, solicitation, or recommendation to buy or sell
-anything. Not financial advice. Not legal advice. Not advice. Any resemblance to
-a real exchange or a functioning financial system is coincidental and frankly
-unflattering to them.
-
-*Past performance of imaginary assets is not indicative of future results of
-imaginary assets.*
+- **This project never asks you for anything.** No wallet connection, no
+  signature request, no payment form, no presale — on the site or anywhere in
+  this repo. CI fails the build if anyone adds one.
+- **Nobody will DM you first.** No support agent, no admin, no giveaway. Anyone
+  doing that is an impostor. Never share a seed phrase or private key with
+  anyone, ever, for any reason.
+- **Verify the contract address independently** before acting on it. Impostor
+  tokens copy names, logos and websites.
+- **A meme coin has no intrinsic value**, and nobody can promise it will have
+  any. Treat anything you put in as money you are prepared to lose entirely.
+- **Nothing here is financial advice.** This repo publishes a brand, a meme
+  vault, and one address. It publishes no price, no forecast, and no returns.
 
 <div align="center">
 
-**Built with ❤️, 0 dependencies, and 0 tokens.**
+<img src="brand/coin.svg" width="52" alt="">
 
-`$DANQ · the chart only goes up because it's a CSS animation`
+**$NASDANQ · the meme stock market**
+
+*Deposit your meme. It goes on the board. Forever.*
 
 </div>

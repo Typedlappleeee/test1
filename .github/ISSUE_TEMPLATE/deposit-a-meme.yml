@@ -1,30 +1,23 @@
 name: 📥 Deposit a meme (no git required)
-description: Can't or won't open a PR? Drop your meme here and someone will list it for you.
-title: 'deposit: $TICKER'
+description: Drop your meme here and someone will put it on the NASDANQ board for you.
+title: 'deposit: '
 labels: ['deposit']
 body:
   - type: markdown
     attributes:
       value: |
         The fastest route is a pull request — see [memes/README.md](../blob/main/memes/README.md).
-        But nobody should be locked out of the exchange over git, so: fill this in and a
-        contributor will open the PR for you and credit you as the depositor.
+        But nobody should be locked out of the board over git, so: fill this in and a
+        contributor will open the PR for you, credited to you.
 
-        **Reminder:** NASDANQ is a parody. There is no token and nothing is for sale.
-        Nobody here will ever ask you for a wallet, a seed phrase, or money.
-
-  - type: input
-    id: ticker
-    attributes:
-      label: Ticker
-      description: 3–6 characters, A–Z and 0–9. Check memes/index.json — it has to be unclaimed.
-      placeholder: BRNLT
-    validations: { required: true }
+        **Safety, every time:** nobody from this project will ever DM you, ask you to
+        connect a wallet, or ask for a seed phrase. Verify the $NASDANQ contract
+        address independently before acting on it.
 
   - type: input
-    id: name
+    id: title
     attributes:
-      label: Meme name
+      label: Meme title
       placeholder: Expanding Brainlet
     validations: { required: true }
 
@@ -35,19 +28,20 @@ body:
       description: Drag the image straight into this box. SVG, PNG, JPG, GIF or WebP, under 512KB.
     validations: { required: true }
 
-  - type: dropdown
-    id: sector
+  - type: input
+    id: caption
     attributes:
-      label: Sector
-      options: ['BLUE CHIP', 'COLLECTIBLE', 'DEFENSIVE', 'SPECULATIVE', 'DEEP FRIED', 'WHOLESOME']
+      label: Caption
+      description: One line, 160 characters max, deadpan. This is the part people actually read.
+      placeholder: Four panels. One thesis. Zero peer review.
     validations: { required: true }
 
   - type: input
-    id: blurb
+    id: credit
     attributes:
-      label: Blurb
-      description: 140 characters max. Write it like an analyst who has given up.
-      placeholder: Four panels. One thesis. Zero peer review.
+      label: Credit it to
+      description: Your GitHub handle, so the board says who deposited it.
+      placeholder: '@your-handle'
     validations: { required: true }
 
   - type: checkboxes
@@ -55,7 +49,7 @@ body:
     attributes:
       label: Before you deposit
       options:
-        - label: It's a meme, not an ad — no logos, no referral links, no wallets
+        - label: It's a meme, not an ad — no logos, no referral links, no other tokens or tickers
           required: true
         - label: I have the right to share this image, and I'm fine with it being MIT-licensed
           required: true

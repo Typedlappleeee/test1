@@ -1,15 +1,15 @@
 {
   "name": "nasdanq",
-  "version": "1.0.0",
-  "description": "The open meme exchange. Anyone can deposit a meme, every meme gets a ticker. Parody project — no token exists, nothing is for sale.",
+  "version": "2.0.0",
+  "description": "$NASDANQ — the meme stock market. Anyone can deposit a meme and it goes on the board forever.",
   "license": "MIT",
   "private": true,
   "scripts": {
     "validate": "node scripts/validate.js",
     "build": "node scripts/build.js",
-    "ticker": "node scripts/ticker.js",
-    "check": "node scripts/validate.js && node scripts/build.js"
+    "verify": "node scripts/verify-address.js",
+    "check": "node scripts/verify-address.js && node scripts/validate.js && node scripts/build.js"
   },
-  "keywords": ["meme", "parody", "satire", "zero-dependencies"],
+  "keywords": ["nasdanq", "meme", "brand"],
   "comment": "There are no dependencies here and there never will be. See CONTRIBUTING.md."
 }

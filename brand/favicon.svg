@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="NASDANQ coin mark: an N built from candlesticks">
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22c55e"/>
+      <stop offset=".5" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="candle" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#16a34a"/>
+      <stop offset="1" stop-color="#4ade80"/>
+    </linearGradient>
+    <radialGradient id="face" cx=".38" cy=".28" r=".92">
+      <stop offset="0" stop-color="#121e33"/>
+      <stop offset="1" stop-color="#05070d"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="120" cy="120" r="116" fill="url(#ring)"/>
+  <circle cx="120" cy="120" r="105" fill="url(#face)"/>
+  <circle cx="120" cy="120" r="97" fill="none" stroke="url(#ring)" stroke-width="2" opacity=".4"/>
+
+  <!-- terminal grid -->
+  <g stroke="#22c55e" stroke-width="1" opacity=".13">
+    <path d="M40 92h160M40 120h160M40 148h160M92 44v152M120 44v152M148 44v152"/>
+  </g>
+
+  <!-- The N, built entirely out of candlesticks. Two bodies, one green run. -->
+  <g>
+    <rect x="73" y="56" width="6" height="128" rx="3" fill="url(#candle)" opacity=".7"/>
+    <rect x="66" y="74" width="20" height="92" rx="4" fill="url(#candle)"/>
+
+    <polygon points="90,72 112,72 156,138 156,168 134,168 90,102" fill="url(#candle)"/>
+
+    <rect x="161" y="56" width="6" height="128" rx="3" fill="url(#candle)" opacity=".7"/>
+    <rect x="154" y="74" width="20" height="92" rx="4" fill="url(#candle)"/>
+  </g>
+</svg>

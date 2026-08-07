@@ -1,0 +1,69 @@
+name: Deploy to GitHub Pages
+
+# Publishes the site so anyone can reach it, no clone required:
+#   https://typedlappleeee.github.io/test1/
+#
+# One-time setup by a repo admin:
+#   Settings → Pages → Build and deployment → Source: "GitHub Actions"
+# After that every push to the default branch redeploys automatically.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never cancel a running deploy; queue behind it instead.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Nothing ships publicly until the address checks out.
+      - name: Verify the contract address
+        run: node scripts/verify-address.js
+
+      - name: Validate the vault
+        run: node scripts/validate.js
+
+      - name: Rebuild the board
+        run: node scripts/build.js
+
+      - name: Assemble the static site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r brand memes _site/
+          # Markdown the site links to, so BRAND.md resolves on Pages too.
+          cp README.md BRAND.md CONTRIBUTING.md LICENSE token.json _site/
+          echo "Site assembled:" && ls -la _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

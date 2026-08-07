@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="A NASDANQ chart drawn on a napkin, going up">
+  <defs>
+    <linearGradient id="uo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141a26"/>
+      <stop offset="1" stop-color="#080b12"/>
+    </linearGradient>
+    <linearGradient id="uo-wm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="600" height="600" fill="url(#uo-bg)"/>
+
+  <!-- napkin -->
+  <g transform="translate(300 300) rotate(-3)">
+    <rect x="-236" y="-236" width="472" height="472" rx="6" fill="#f6f3ea"/>
+    <rect x="-236" y="-236" width="472" height="472" rx="6" fill="none" stroke="#ded8c8" stroke-width="3"/>
+    <path d="M-236 -196h472M-236 196h472M-196 -236v472M196 -236v472" stroke="#e6e0d0" stroke-width="2"/>
+
+    <!-- axes -->
+    <path d="M-176 168 H176 M-176 168 V-168" stroke="#9aa2ad" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- the chart, drawn in pen, going up -->
+    <path d="M-168 130 L-104 92 L-58 108 L-6 34 L46 56 L104 -30 L152 -108"
+          fill="none" stroke="#166534" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M124 -108h30v30" fill="none" stroke="#166534" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="-168" y="-186" font-family="ui-monospace,Menlo,monospace" font-size="34" font-weight="800"
+          fill="#0f172a" letter-spacing="2">NASDANQ</text>
+    <text x="-168" y="-152" font-family="Comic Sans MS, Chalkboard SE, cursive" font-size="25" fill="#b91c1c">
+      it only goes up (trust)
+    </text>
+    <text x="-168" y="206" font-family="Comic Sans MS, Chalkboard SE, cursive" font-size="21" fill="#3f3f46">
+      fundamentals: none. thesis: it's funny.
+    </text>
+  </g>
+
+  <text x="300" y="574" font-family="ui-monospace,Menlo,monospace" font-size="14" letter-spacing="3"
+        text-anchor="middle" fill="url(#uo-wm)">$NASDANQ · DUE DILIGENCE COMPLETE</text>
+</svg>

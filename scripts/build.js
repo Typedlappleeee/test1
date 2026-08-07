@@ -1,52 +1,28 @@
 #!/usr/bin/env node
 /**
- * NASDANQ — Board builder
+ * NASDANQ — board builder
  *
- * Reads memes/index.json and regenerates the generated regions of index.html
- * and README.md. Zero dependencies, fully deterministic (quotes are derived
- * from a hash of the ticker, so the same listings always produce the same
- * diff — no Math.random() in committed output).
+ * token.json and memes/index.json are the only sources of truth. This script
+ * regenerates every place they appear — the meme wall and the contract address
+ * on index.html, the gallery table and address in README.md — so the address
+ * is typed exactly once in this repo and copied by a machine everywhere else.
  *
  *   node scripts/build.js
+ *
+ * Zero dependencies, fully deterministic.
  */
 
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const INDEX_JSON = path.join(ROOT, 'memes', 'index.json');
 const HTML = path.join(ROOT, 'index.html');
 const README = path.join(ROOT, 'README.md');
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Stable 32-bit hash — the entire NASDANQ pricing model. */
-function hash(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-/** Every quote on this exchange is a hash. So are most real ones, arguably. */
-function quote(ticker) {
-  const h = hash(ticker);
-  const price = ((h % 90000) / 100 + 1.37).toFixed(2);
-  const change = (((h >>> 8) % 4200) / 100 - 18).toFixed(2);
-  const volume = ((h >>> 5) % 9000) + 420;
-  return { price, change: Number(change), volume };
-}
-
-function load() {
-  const data = JSON.parse(fs.readFileSync(INDEX_JSON, 'utf8'));
-  if (!Array.isArray(data.listings)) throw new Error('memes/index.json: missing "listings" array');
-  return data.listings;
-}
-
-function replaceRegion(source, marker, body, file) {
+function region(source, marker, body, file) {
   const start = `<!-- ${marker}:start -->`;
   const end = `<!-- ${marker}:end -->`;
   const re = new RegExp(`${start}[\\s\\S]*?${end}`);
@@ -55,73 +31,61 @@ function replaceRegion(source, marker, body, file) {
 }
 
 function cardHtml(m) {
-  const q = quote(m.ticker);
-  const dir = q.change >= 0 ? 'up' : 'down';
-  const arrow = q.change >= 0 ? '▲' : '▼';
-  return `        <article class="asset ${dir}">
-          <div class="asset__frame">
-            <img src="memes/${esc(m.file)}" alt="${esc(m.name)}" loading="lazy" />
-            <span class="asset__sector">${esc(m.sector || 'SPECULATIVE')}</span>
+  return `        <figure class="meme">
+          <div class="meme__frame">
+            <img src="memes/${esc(m.file)}" alt="${esc(m.title)}" loading="lazy" />
           </div>
-          <header class="asset__head">
-            <h3>$${esc(m.ticker)}</h3>
-            <span class="asset__quote">${q.price} <em>${arrow} ${Math.abs(q.change).toFixed(2)}%</em></span>
-          </header>
-          <p class="asset__name">${esc(m.name)}</p>
-          <p class="asset__blurb">${esc(m.blurb)}</p>
-          <footer class="asset__foot">
+          <figcaption>
+            <h3>${esc(m.title)}</h3>
+            <p>${esc(m.caption)}</p>
             <span>deposited by ${esc(m.author)}</span>
-            <span>vol ${q.volume.toLocaleString('en-US')}</span>
-          </footer>
-        </article>`;
+          </figcaption>
+        </figure>`;
 }
 
-function tapeHtml(listings) {
-  const items = listings
-    .map((m) => {
-      const q = quote(m.ticker);
-      const dir = q.change >= 0 ? 'up' : 'down';
-      const arrow = q.change >= 0 ? '▲' : '▼';
-      return `<span class="tape__item"><b>$${esc(m.ticker)}</b> ${q.price} <i class="${dir}">${arrow} ${Math.abs(
-        q.change
-      ).toFixed(2)}%</i></span>`;
-    })
-    .join('\n        ');
-  // Duplicated once so the marquee loop has no visible seam.
+/** The tape carries identity, not prices — this project publishes no quotes. */
+function tapeHtml(token, count) {
+  const short = `${token.address.slice(0, 10)}…${token.address.slice(-8)}`;
+  const items = [
+    `<span class="tape__item"><b>${esc(token.ticker)}</b> the meme stock market</span>`,
+    `<span class="tape__item">CA <b>${esc(short)}</b></span>`,
+    `<span class="tape__item">${count} meme${count === 1 ? '' : 's'} in the vault</span>`,
+    `<span class="tape__item">deposit window <b class="on">OPEN</b></span>`,
+    `<span class="tape__item">anyone can deposit · no account · no wallet</span>`,
+    `<span class="tape__item">the memes are the asset</span>`,
+  ].join('\n        ');
+  // Duplicated so the marquee loop has no visible seam.
   return `        ${items}\n        ${items}`;
 }
 
-function readmeTable(listings) {
-  const rows = listings
-    .map((m) => {
-      const q = quote(m.ticker);
-      const arrow = q.change >= 0 ? '🟢 ▲' : '🔴 ▼';
-      return `| \`$${m.ticker}\` | ${m.name} | ${m.sector || 'SPECULATIVE'} | ${q.price} | ${arrow} ${Math.abs(
-        q.change
-      ).toFixed(2)}% | ${m.author} |`;
-    })
+function readmeGallery(memes) {
+  const rows = memes
+    .map((m) => `| <img src="memes/${m.file}" width="120" alt="${m.title}"> | **${m.title}** | ${m.caption} | ${m.author} |`)
     .join('\n');
-  return [
-    '| Ticker | Meme | Sector | Last | Change | Deposited by |',
-    '| --- | --- | --- | ---: | ---: | --- |',
-    rows,
-  ].join('\n');
+  return ['| | Meme | Caption | Deposited by |', '| :---: | --- | --- | --- |', rows].join('\n');
 }
 
 function main() {
-  const listings = load();
+  const token = JSON.parse(fs.readFileSync(path.join(ROOT, 'token.json'), 'utf8'));
+  const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'memes', 'index.json'), 'utf8'));
+  const memes = data.memes;
+  if (!Array.isArray(memes)) throw new Error('memes/index.json: missing "memes" array');
 
   let html = fs.readFileSync(HTML, 'utf8');
-  html = replaceRegion(html, 'listings', cardHtml ? listings.map(cardHtml).join('\n') : '', 'index.html');
-  html = replaceRegion(html, 'tape', tapeHtml(listings), 'index.html');
-  html = html.replace(/(<span id="listed-count">)[^<]*(<\/span>)/, `$1${listings.length}$2`);
+  html = region(html, 'vault', memes.map(cardHtml).join('\n'), 'index.html');
+  html = region(html, 'tape', tapeHtml(token, memes.length), 'index.html');
+  html = html.replace(/(<span id="meme-count">)[^<]*(<\/span>)/g, `$1${memes.length}$2`);
+  // The address is written by machine, in full, everywhere it appears.
+  html = html.replace(/0x[0-9a-fA-F]{40}/g, token.address);
   fs.writeFileSync(HTML, html);
 
   let readme = fs.readFileSync(README, 'utf8');
-  readme = replaceRegion(readme, 'listings', readmeTable(listings), 'README.md');
+  readme = region(readme, 'vault', readmeGallery(memes), 'README.md');
+  readme = readme.replace(/0x[0-9a-fA-F]{40}/g, token.address);
   fs.writeFileSync(README, readme);
 
-  console.log(`  ✓ board rebuilt — ${listings.length} meme(s) listed`);
+  console.log(`  ✓ ${memes.length} meme(s) on the board`);
+  console.log(`  ✓ ${token.ticker} — ${token.address}`);
   console.log(`  ✓ index.html`);
   console.log(`  ✓ README.md`);
 }

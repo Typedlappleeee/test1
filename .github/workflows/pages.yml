@@ -5,11 +5,13 @@ name: Deploy to GitHub Pages
 #
 # One-time setup by a repo admin:
 #   Settings → Pages → Build and deployment → Source: "GitHub Actions"
-# After that every push to the default branch redeploys automatically.
+# After that every push to a branch listed below redeploys automatically.
+# "claude/**" is here because it is currently this repo's default branch;
+# drop it once main takes over.
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,55 @@
+name: Listing Committee
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  review-deposits:
+    name: Review deposits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate every listing
+        run: node scripts/validate.js
+
+      - name: Check the board is up to date
+        run: |
+          node scripts/build.js
+          if ! git diff --quiet -- index.html README.md; then
+            echo "::error::The board is stale. Run 'node scripts/build.js' and commit the result."
+            git --no-pager diff --stat -- index.html README.md
+            exit 1
+          fi
+          echo "Board is current."
+
+      - name: Refuse anything that could take money
+        run: |
+          # The one editorial rule we can automate: nothing shipped here may ask
+          # a visitor for a wallet, a signature, or funds. See CONTRIBUTING.md.
+          # Matches code, not prose — the disclaimers are supposed to say "wallet".
+          if grep -rniE 'window\.ethereum|eth_requestAccounts|personal_sign|walletconnect|web3modal|ethers\.|stripe\.|paypal\.com/(cgi|donate)' \
+               --include='*.html' --include='*.js' --include='*.css' . ; then
+            echo "::error::Found wallet or payment code. This project never asks anyone for funds."
+            exit 1
+          fi
+          echo "No wallet or payment flows. Good."
+
+      - name: Check the disclaimer is still there
+        run: |
+          for f in README.md index.html memes/README.md; do
+            if ! grep -qi 'parody' "$f"; then
+              echo "::error file=$f::The disclaimer was removed from $f. It stays."
+              exit 1
+            fi
+          done
+          echo "Disclaimers intact."

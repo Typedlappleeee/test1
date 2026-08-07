@@ -1,0 +1,42 @@
+{
+  "exchange": "NASDANQ",
+  "schemaVersion": 1,
+  "listings": [
+    {
+      "ticker": "STONK",
+      "name": "Stonks Man",
+      "file": "assets/stonk.svg",
+      "author": "@nasdanq",
+      "listed": "2026-08-07",
+      "blurb": "The patron saint of confidently wrong. Up only, structurally.",
+      "sector": "BLUE CHIP"
+    },
+    {
+      "ticker": "DOGE",
+      "name": "Such Dog",
+      "file": "assets/doge.svg",
+      "author": "@nasdanq",
+      "listed": "2026-08-07",
+      "blurb": "Much listing. Very asset. Wow liquidity.",
+      "sector": "BLUE CHIP"
+    },
+    {
+      "ticker": "RARE",
+      "name": "Rare Pepe (unverified)",
+      "file": "assets/rare.svg",
+      "author": "@nasdanq",
+      "listed": "2026-08-07",
+      "blurb": "Provenance disputed since 2016. Trades at a permanent narrative premium.",
+      "sector": "COLLECTIBLE"
+    },
+    {
+      "ticker": "THISF",
+      "name": "This Is Fine",
+      "file": "assets/thisfine.svg",
+      "author": "@nasdanq",
+      "listed": "2026-08-07",
+      "blurb": "Counter-cyclical. Peaks precisely when everything else craters.",
+      "sector": "DEFENSIVE"
+    }
+  ]
+}

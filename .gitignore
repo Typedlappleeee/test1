@@ -1,0 +1,15 @@
+# There are no dependencies. If this directory exists, something went wrong.
+node_modules/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*

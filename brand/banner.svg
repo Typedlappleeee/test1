@@ -176,7 +176,7 @@
 
   <!-- strapline, kept clear of the boss -->
   <text x="52" y="516" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="18"
-        letter-spacing="7" fill="#7f8fa8">THE MEME STOCK MARKET</text>
+        letter-spacing="7" fill="#7f8fa8">THE ORIGINAL LAUNCHPOOL</text>
   <text x="1548" y="516" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="18"
         letter-spacing="4" text-anchor="end" fill="#7f8fa8">DEPOSIT YOUR MEME</text>
 </svg>

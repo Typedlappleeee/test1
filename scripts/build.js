@@ -62,7 +62,7 @@ function cardHtml(m) {
 function tapeHtml(token, count) {
   const short = `${token.address.slice(0, 10)}…${token.address.slice(-8)}`;
   const items = [
-    `<span class="tape__item"><b>${esc(token.ticker)}</b> the meme stock market</span>`,
+    `<span class="tape__item"><b>${esc(token.ticker)}</b> the original launchpool</span>`,
     `<span class="tape__item">CA <b>${esc(short)}</b></span>`,
     `<span class="tape__item">${count} meme${count === 1 ? '' : 's'} in the vault</span>`,
     `<span class="tape__item">deposit window <b class="on">OPEN</b></span>`,
@@ -93,7 +93,7 @@ function main() {
   html = region(
     html,
     'banner',
-    `      <img src="${banner}" alt="NASDANQ — the meme stock market" />`,
+    `      <img src="${banner}" alt="NASDANQ — the original launchpool" />`,
     'index.html'
   );
   html = region(
@@ -113,7 +113,7 @@ function main() {
   readme = region(
     readme,
     'banner',
-    `<img src="${banner}" alt="NASDANQ — the meme stock market" width="900">`,
+    `<img src="${banner}" alt="NASDANQ — the original launchpool" width="900">`,
     'README.md'
   );
   readme = region(readme, 'vault', readmeGallery(memes), 'README.md');

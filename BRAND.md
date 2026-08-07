@@ -4,7 +4,7 @@
 
 # Brand kit
 
-**$NASDANQ · the meme stock market**
+**$NASDANQ · the original launchpool**
 
 </div>
 

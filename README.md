@@ -1,14 +1,14 @@
 <div align="center">
 
 <!-- banner:start -->
-<img src="brand/banner.svg" alt="NASDANQ — the meme stock market" width="900">
+<img src="brand/banner.svg" alt="NASDANQ — the original launchpool" width="900">
 <!-- banner:end -->
 
 # $NASDANQ
 
-### The meme stock market.
+### The original launchpool.
 
-**Anyone can deposit a meme. It goes on the board. Forever.**
+**Taken down ten years ago. The developer is back.**
 
 `0x51Fb76BE80ab6daAa345D818f4E06441816b4fEa`
 
@@ -27,12 +27,16 @@
 
 ## 🪙 $NASDANQ
 
-NASDANQ is the meme that decided memes were an asset class — and was, in the ways
-that mattered, correct. It started on r/MemeEconomy in 2017: a parody exchange
-where people traded memes like securities, entirely in character, and took the bit
-much further than anyone expected.
+**NASDANQ was the original launchpool.** The model existed here before the
+category had a word for itself.
 
-This repo is the meme's home: **the brand, the board, and the deposit window.**
+Then Nasdaq came after the name — one letter too close to their own, and one
+developer against an exchange is not a fight, it's a schedule. It went dark.
+
+**Ten years later the developer is back**, with the same name and the same idea,
+for the biggest reversal in crypto history.
+
+This repo is the project's home: **the brand, the vault, and the deposit window.**
 
 | | |
 | --- | --- |
@@ -201,8 +205,8 @@ There's no `package-lock.json` because there's nothing to lock.
 
 <img src="brand/coin.svg" width="52" alt="">
 
-**$NASDANQ · the meme stock market**
+**$NASDANQ · the original launchpool**
 
-*Deposit your meme. It goes on the board. Forever.*
+*Ten years later. Same name, same idea.*
 
 </div>

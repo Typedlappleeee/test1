@@ -1,7 +1,7 @@
 {
   "name": "nasdanq",
   "version": "2.0.0",
-  "description": "$NASDANQ — the meme stock market. Anyone can deposit a meme and it goes on the board forever.",
+  "description": "$NASDANQ — the original launchpool, back after ten years. Anyone can deposit a meme to the vault.",
   "license": "MIT",
   "private": true,
   "scripts": {

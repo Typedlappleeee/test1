@@ -3,9 +3,9 @@ name: Deploy to GitHub Pages
 # Publishes the site so anyone can reach it, no clone required:
 #   https://typedlappleeee.github.io/test1/
 #
-# One-time setup by a repo admin:
-#   Settings → Pages → Build and deployment → Source: "GitHub Actions"
-# After that every push to a branch listed below redeploys automatically.
+# No manual setup needed: configure-pages runs with enablement:true, which
+# switches Pages on the first time this workflow runs.
+# Every push to a branch listed below redeploys automatically.
 # "claude/**" is here because it is currently this repo's default branch;
 # drop it once main takes over.
 
@@ -54,7 +54,11 @@ jobs:
           cp README.md BRAND.md CONTRIBUTING.md LICENSE token.json _site/
           echo "Site assembled:" && ls -la _site
 
+      # enablement:true turns Pages on for the repo on the first run, so nobody
+      # has to go into Settings. Without it the run fails at "Get Pages site".
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

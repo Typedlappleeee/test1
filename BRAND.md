@@ -18,7 +18,8 @@ meme that nobody's allowed to reuse is just a logo.
 | Asset | File | Use it for |
 | --- | --- | --- |
 | <img src="brand/coin.svg" width="88"> | [`brand/coin.svg`](brand/coin.svg) | Avatars, app icons, stickers, anywhere square |
-| <img src="brand/wordmark.svg" width="240"> | [`brand/wordmark.svg`](brand/wordmark.svg) | Headers, banners, docs, slides |
+| <img src="brand/banner.svg" width="240"> | [`brand/banner.svg`](brand/banner.svg) | Banners — profile headers, repo header, site hero |
+| <img src="brand/wordmark.svg" width="240"> | [`brand/wordmark.svg`](brand/wordmark.svg) | Headers, docs, slides |
 | <img src="brand/og.svg" width="240"> | [`brand/og.svg`](brand/og.svg) | Social cards — 1200×630, the standard OG size |
 | — | [`brand/favicon.svg`](brand/favicon.svg) | Browser tab |
 
@@ -26,11 +27,28 @@ Everything is SVG, so it scales to a billboard without asking anyone's
 permission. Need a raster version? Open the SVG in a browser and screenshot it,
 or `rsvg-convert -w 1200 brand/coin.svg > coin.png`.
 
-## The coin mark
+## The mark
 
-An **N** built out of candlesticks — two green bodies with wicks, one green run
-between them — sitting on a terminal grid inside a coin. The whole identity in
-one glyph: the letter is the chart, the chart is the joke.
+The gnome, in pixel shades, on a coin, with the green candles of the floor
+behind him. He holds up at 32px, which is the only test an avatar has to pass.
+
+## The banner
+
+The floor itself: rows of gnome traders coming apart under a board that reads
+`$NASDANQ`, papers in the air, and the one in the pinstripe suit who is having
+a wonderful time.
+
+The board carries a rising line and no numbers. That's deliberate — a market
+cap or a percentage printed on the official banner of a token reads as a claim,
+not a joke, and this project publishes no price data. The line going up says
+everything the numbers would have.
+
+## Swapping the artwork
+
+`scripts/build.js` picks the banner and the logo off disk, raster first: commit
+`brand/banner.png` and it beats `brand/banner.svg` everywhere it appears, same
+for `brand/logo.*` over the coin mark. No code change, no path to update —
+drop the file, run `node scripts/build.js`.
 
 ## Colours
 

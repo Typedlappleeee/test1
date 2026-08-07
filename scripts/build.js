@@ -22,6 +22,21 @@ const README = path.join(ROOT, 'README.md');
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/**
+ * Pick the banner and the logo off disk, raster first.
+ *
+ * This is why swapping the artwork is a file drop and not a code change:
+ * commit brand/banner.png and it wins over brand/banner.svg automatically,
+ * everywhere it appears. Same for brand/logo.* over the coin mark.
+ */
+function resolveAsset(basename, fallback) {
+  for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg']) {
+    const rel = `brand/${basename}.${ext}`;
+    if (fs.existsSync(path.join(ROOT, rel))) return rel;
+  }
+  return fallback;
+}
+
 function region(source, marker, body, file) {
   const start = `<!-- ${marker}:start -->`;
   const end = `<!-- ${marker}:end -->`;
@@ -71,7 +86,22 @@ function main() {
   const memes = data.memes;
   if (!Array.isArray(memes)) throw new Error('memes/index.json: missing "memes" array');
 
+  const banner = resolveAsset('banner', 'brand/banner.svg');
+  const logo = resolveAsset('logo', 'brand/coin.svg');
+
   let html = fs.readFileSync(HTML, 'utf8');
+  html = region(
+    html,
+    'banner',
+    `      <img src="${banner}" alt="NASDANQ — the meme stock market" />`,
+    'index.html'
+  );
+  html = region(
+    html,
+    'logo',
+    `    <img class="hero__coin" src="${logo}" alt="NASDANQ logo" />`,
+    'index.html'
+  );
   html = region(html, 'vault', memes.map(cardHtml).join('\n'), 'index.html');
   html = region(html, 'tape', tapeHtml(token, memes.length), 'index.html');
   html = html.replace(/(<span id="meme-count">)[^<]*(<\/span>)/g, `$1${memes.length}$2`);
@@ -80,10 +110,18 @@ function main() {
   fs.writeFileSync(HTML, html);
 
   let readme = fs.readFileSync(README, 'utf8');
+  readme = region(
+    readme,
+    'banner',
+    `<img src="${banner}" alt="NASDANQ — the meme stock market" width="900">`,
+    'README.md'
+  );
   readme = region(readme, 'vault', readmeGallery(memes), 'README.md');
   readme = readme.replace(/0x[0-9a-fA-F]{40}/g, token.address);
   fs.writeFileSync(README, readme);
 
+  console.log(`  ✓ banner: ${banner}`);
+  console.log(`  ✓ logo:   ${logo}`);
   console.log(`  ✓ ${memes.length} meme(s) on the board`);
   console.log(`  ✓ ${token.ticker} — ${token.address}`);
   console.log(`  ✓ index.html`);

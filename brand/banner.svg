@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 540" width="1600" height="540" role="img" aria-label="The NASDANQ trading floor: gnome traders panicking under a board reading $NASDANQ">
+  <defs>
+    <linearGradient id="room" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#20231c"/>
+      <stop offset=".55" stop-color="#15170f"/>
+      <stop offset="1" stop-color="#0a0b07"/>
+    </linearGradient>
+    <linearGradient id="hat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dfe3a6"/>
+      <stop offset="1" stop-color="#aeb56d"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eecda2"/>
+      <stop offset="1" stop-color="#cfa87c"/>
+    </linearGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c3040"/>
+      <stop offset="1" stop-color="#14161f"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx=".5" cy="0" r="1">
+      <stop offset="0" stop-color="#fffbe2" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#fffbe2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+
+    <!-- one panicking gnome trader -->
+    <g id="trader">
+      <path d="M-27 -6 L-50 -16 L-29 -24 Z" fill="url(#skin)"/>
+      <path d="M27 -6 L50 -16 L29 -24 Z" fill="url(#skin)"/>
+      <ellipse cx="0" cy="0" rx="27" ry="25" fill="url(#skin)"/>
+      <path d="M0 -84 L28 -18 Q0 -27 -28 -18 Z" fill="url(#hat)"/>
+      <circle cx="-10" cy="-5" r="3.6" fill="#14110c"/>
+      <circle cx="10" cy="-5" r="3.6" fill="#14110c"/>
+      <ellipse cx="0" cy="12" rx="6.5" ry="8.5" fill="#3a2416"/>
+      <path d="M-32 96 v-52 q0-23 32-27 q32 4 32 27 v52 z" fill="url(#suit)"/>
+      <path d="M-30 34 L-60 -12" stroke="url(#skin)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M30 34 L60 -12" stroke="url(#skin)" stroke-width="12" stroke-linecap="round"/>
+    </g>
+
+    <!-- a CRT terminal -->
+    <g id="crt">
+      <rect x="-42" y="-40" width="84" height="66" rx="6" fill="#2a2c24"/>
+      <rect x="-34" y="-33" width="68" height="46" rx="3" fill="#040a05"/>
+      <g fill="#3ddc6a" opacity=".85">
+        <rect x="-29" y="-28" width="34" height="3"/>
+        <rect x="-29" y="-21" width="52" height="3"/>
+        <rect x="-29" y="-14" width="22" height="3"/>
+        <rect x="-29" y="-7" width="44" height="3"/>
+        <rect x="-29" y="0" width="30" height="3"/>
+        <rect x="-29" y="7" width="48" height="3"/>
+      </g>
+      <rect x="-30" y="28" width="60" height="9" rx="3" fill="#33362c"/>
+    </g>
+
+    <!-- a sheet of paper mid-air -->
+    <g id="paper">
+      <rect x="-15" y="-19" width="30" height="38" rx="2" fill="#e9e6d8"/>
+      <g fill="#b9b5a4">
+        <rect x="-10" y="-13" width="20" height="2"/>
+        <rect x="-10" y="-8" width="16" height="2"/>
+        <rect x="-10" y="-3" width="20" height="2"/>
+        <rect x="-10" y="2" width="12" height="2"/>
+        <rect x="-10" y="7" width="18" height="2"/>
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1600" height="540" fill="url(#room)"/>
+
+  <!-- ceiling -->
+  <rect x="0" y="0" width="1600" height="34" fill="#0d0e0a"/>
+  <g>
+    <rect x="120" y="12" width="150" height="12" rx="3" fill="#fdf8dd" opacity=".82"/>
+    <ellipse cx="195" cy="30" rx="150" ry="96" fill="url(#lamp)"/>
+    <rect x="1330" y="12" width="150" height="12" rx="3" fill="#fdf8dd" opacity=".82"/>
+    <ellipse cx="1405" cy="30" rx="150" ry="96" fill="url(#lamp)"/>
+  </g>
+
+  <!-- THE BOARD -->
+  <g>
+    <path d="M620 42 v-42 M980 42 v-42" stroke="#2f3a2c" stroke-width="6"/>
+    <rect x="470" y="42" width="660" height="150" rx="8" fill="#0a0d0a" stroke="#2f3a2c" stroke-width="4"/>
+    <rect x="484" y="56" width="632" height="122" rx="4" fill="#040704"/>
+    <text x="800" y="122" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="62"
+          font-weight="800" letter-spacing="2" text-anchor="middle" fill="url(#wm)">$NASDANQ</text>
+    <!-- the only quote this project publishes is the shape of the joke -->
+    <path d="M504 170 L560 158 L610 163 L664 146 L720 152 L790 136 L860 142 L940 126 L1020 131 L1080 114"
+          fill="none" stroke="#3ddc6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+    <path d="M1058 114 h22 v22" fill="none" stroke="#3ddc6a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+  </g>
+
+  <!-- back row of traders -->
+  <g opacity=".45">
+    <use href="#trader" transform="translate(190 250) scale(.72)"/>
+    <use href="#trader" transform="translate(340 244) scale(.72)"/>
+    <use href="#trader" transform="translate(1270 246) scale(.72)"/>
+    <use href="#trader" transform="translate(1420 252) scale(.72)"/>
+  </g>
+  <g opacity=".55">
+    <use href="#crt" transform="translate(180 330) scale(.9)"/>
+    <use href="#crt" transform="translate(330 332) scale(.9)"/>
+    <use href="#crt" transform="translate(1268 330) scale(.9)"/>
+    <use href="#crt" transform="translate(1418 332) scale(.9)"/>
+  </g>
+
+  <!-- mid row -->
+  <g opacity=".8">
+    <use href="#trader" transform="translate(300 330) scale(.92)"/>
+    <use href="#trader" transform="translate(470 322) scale(.92)"/>
+    <use href="#trader" transform="translate(1140 324) scale(.92)"/>
+    <use href="#trader" transform="translate(1310 330) scale(.92)"/>
+  </g>
+
+  <!-- desks, front -->
+  <g>
+    <rect x="0" y="452" width="1600" height="14" fill="#171812"/>
+    <use href="#crt" transform="translate(150 430)"/>
+    <use href="#crt" transform="translate(360 430)"/>
+    <use href="#crt" transform="translate(1240 430)"/>
+    <use href="#crt" transform="translate(1450 430)"/>
+    <rect x="86" y="466" width="1428" height="74" fill="#100f0b"/>
+  </g>
+
+  <!-- front row of traders, losing it -->
+  <use href="#trader" transform="translate(560 384)"/>
+  <use href="#trader" transform="translate(1040 384)"/>
+
+  <!-- THE BOSS -->
+  <g transform="translate(800 360) scale(1.5)">
+    <path d="M-30 -6 L-56 -18 L-32 -27 Z" fill="url(#skin)"/>
+    <path d="M30 -6 L56 -18 L32 -27 Z" fill="url(#skin)"/>
+    <ellipse cx="0" cy="0" rx="30" ry="28" fill="url(#skin)"/>
+    <path d="M0 -92 L31 -20 Q0 -30 -31 -20 Z" fill="url(#hat)"/>
+    <path d="M-19 -12 l14 5 M19 -12 l-14 5" stroke="#2b1d12" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="-11" cy="-2" r="4" fill="#14110c"/>
+    <circle cx="11" cy="-2" r="4" fill="#14110c"/>
+    <path d="M-9 16 q9 6 18 0" fill="none" stroke="#3a2416" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- pinstripe suit -->
+    <path d="M-40 108 v-58 q0-26 40-32 q40 6 40 32 v58 z" fill="#1b1e28"/>
+    <g stroke="#4a5268" stroke-width="1.2" opacity=".85">
+      <path d="M-30 108 V26M-18 108 V20M-6 108 V18M6 108 V18M18 108 V20M30 108 V26"/>
+    </g>
+    <path d="M-12 22 L0 34 L12 22 L8 108 h-16 z" fill="#f2efe6"/>
+    <path d="M0 34 l-6 7 6 40 6-40 z" fill="#6f8f3f"/>
+    <!-- arms akimbo -->
+    <path d="M-34 46 L-66 74 L-40 96" fill="none" stroke="#1b1e28" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M34 46 L66 74 L40 96" fill="none" stroke="#1b1e28" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="-41" cy="95" r="8" fill="url(#skin)"/>
+    <circle cx="41" cy="95" r="8" fill="url(#skin)"/>
+  </g>
+
+  <!-- papers in the air -->
+  <g opacity=".9">
+    <use href="#paper" transform="translate(240 132) rotate(-18)"/>
+    <use href="#paper" transform="translate(410 196) rotate(24)"/>
+    <use href="#paper" transform="translate(1180 150) rotate(-12)"/>
+    <use href="#paper" transform="translate(1350 210) rotate(30)"/>
+    <use href="#paper" transform="translate(1080 268) rotate(-8)"/>
+    <use href="#paper" transform="translate(520 262) rotate(16)"/>
+  </g>
+
+  <!-- speech bubble -->
+  <g transform="translate(1010 232)">
+    <rect x="-96" y="-52" width="192" height="104" rx="14" fill="#f6f4ea"/>
+    <path d="M-64 46 L-104 84 L-38 52 Z" fill="#f6f4ea"/>
+    <text font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="25" font-weight="800"
+          text-anchor="middle" fill="#14110c">
+      <tspan x="0" y="-14">WHO'S</tspan>
+      <tspan x="0" y="16">YOUR</tspan>
+      <tspan x="0" y="46">DADDY?</tspan>
+    </text>
+  </g>
+
+  <!-- strapline, kept clear of the boss -->
+  <text x="52" y="516" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="18"
+        letter-spacing="7" fill="#7f8fa8">THE MEME STOCK MARKET</text>
+  <text x="1548" y="516" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="18"
+        letter-spacing="4" text-anchor="end" fill="#7f8fa8">DEPOSIT YOUR MEME</text>
+</svg>

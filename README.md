@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="brand/wordmark.svg" alt="NASDANQ — the meme stock market" width="620">
+<!-- banner:start -->
+<img src="brand/banner.svg" alt="NASDANQ — the meme stock market" width="900">
+<!-- banner:end -->
 
 # $NASDANQ
 

@@ -25,15 +25,24 @@
   <path d="M0 520 L160 470 L300 500 L460 380 L620 420 L820 250 L1000 300 L1200 130"
         fill="none" stroke="#22c55e" stroke-width="4" opacity=".33"/>
 
-  <!-- coin -->
-  <g transform="translate(84 196) scale(1)">
+  <!-- gnome mark -->
+  <g transform="translate(84 196)">
     <circle cx="120" cy="120" r="116" fill="url(#og-wm)"/>
     <circle cx="120" cy="120" r="105" fill="#05070d"/>
-    <rect x="73" y="56" width="6" height="128" rx="3" fill="url(#og-candle)" opacity=".7"/>
-    <rect x="66" y="74" width="20" height="92" rx="4" fill="url(#og-candle)"/>
-    <polygon points="90,72 112,72 156,138 156,168 134,168 90,102" fill="url(#og-candle)"/>
-    <rect x="161" y="56" width="6" height="128" rx="3" fill="url(#og-candle)" opacity=".7"/>
-    <rect x="154" y="74" width="20" height="92" rx="4" fill="url(#og-candle)"/>
+    <path d="M74 152 L44 138 L72 130 Z" fill="#e6c39a"/>
+    <path d="M166 152 L196 138 L168 130 Z" fill="#e6c39a"/>
+    <ellipse cx="120" cy="150" rx="50" ry="45" fill="#e6c39a"/>
+    <path d="M120 26 L172 122 Q120 108 68 122 Z" fill="#cdd48e"/>
+    <rect x="70" y="132" width="100" height="24" fill="#08090d"/>
+    <rect x="62" y="134" width="10" height="9" fill="#08090d"/>
+    <rect x="168" y="134" width="10" height="9" fill="#08090d"/>
+    <g fill="#ffffff">
+      <rect x="79" y="138" width="7" height="7"/>
+      <rect x="93" y="145" width="7" height="7"/>
+      <rect x="128" y="138" width="7" height="7"/>
+      <rect x="142" y="145" width="7" height="7"/>
+    </g>
+    <path d="M104 174 q16 11 32 0" fill="none" stroke="#8a6440" stroke-width="5" stroke-linecap="round"/>
   </g>
 
   <g font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">

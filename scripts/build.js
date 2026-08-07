@@ -46,31 +46,10 @@ function region(source, marker, body, file) {
 }
 
 function cardHtml(m) {
-  return `        <figure class="meme">
-          <div class="meme__frame">
-            <img src="memes/${esc(m.file)}" alt="${esc(m.title)}" loading="lazy" />
-          </div>
-          <figcaption>
-            <h3>${esc(m.title)}</h3>
-            <p>${esc(m.caption)}</p>
-            <span>deposited by ${esc(m.author)}</span>
-          </figcaption>
-        </figure>`;
-}
-
-/** The tape carries identity, not prices — this project publishes no quotes. */
-function tapeHtml(token, count) {
-  const short = `${token.address.slice(0, 10)}…${token.address.slice(-8)}`;
-  const items = [
-    `<span class="tape__item"><b>${esc(token.ticker)}</b> the original launchpool</span>`,
-    `<span class="tape__item">CA <b>${esc(short)}</b></span>`,
-    `<span class="tape__item">${count} meme${count === 1 ? '' : 's'} in the vault</span>`,
-    `<span class="tape__item">deposit window <b class="on">OPEN</b></span>`,
-    `<span class="tape__item">anyone can deposit · no account · no wallet</span>`,
-    `<span class="tape__item">the memes are the asset</span>`,
-  ].join('\n        ');
-  // Duplicated so the marquee loop has no visible seam.
-  return `        ${items}\n        ${items}`;
+  return `      <figure>
+        <img src="memes/${esc(m.file)}" alt="${esc(m.title)}" loading="lazy" />
+        <figcaption><b>${esc(m.title)}</b><span>${esc(m.author)}</span></figcaption>
+      </figure>`;
 }
 
 function readmeGallery(memes) {
@@ -99,12 +78,10 @@ function main() {
   html = region(
     html,
     'logo',
-    `    <img class="hero__coin" src="${logo}" alt="NASDANQ logo" />`,
+    `    <img src="${logo}" alt="NASDANQ" />`,
     'index.html'
   );
   html = region(html, 'vault', memes.map(cardHtml).join('\n'), 'index.html');
-  html = region(html, 'tape', tapeHtml(token, memes.length), 'index.html');
-  html = html.replace(/(<span id="meme-count">)[^<]*(<\/span>)/g, `$1${memes.length}$2`);
   // The address is written by machine, in full, everywhere it appears.
   html = html.replace(/0x[0-9a-fA-F]{40}/g, token.address);
   fs.writeFileSync(HTML, html);

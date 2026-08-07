@@ -53,48 +53,35 @@ This repo is the project's home: **the brand, the vault, and the deposit window.
 
 ---
 
-## 📥 Deposit your meme
+## 📥 Drop a meme
 
-The board is a public repo, so what's on it is decided by whoever shows up.
+Go to the site, **drag your meme onto the page**, tap the green button, paste.
+It's in the bank, and everyone sees it. No fork, no JSON, no pull request, and
+nothing for a maintainer to approve.
+
+The bank is the repo's [`deposit` issues](https://github.com/Typedlappleeee/test1/issues?q=label%3Adeposit) —
+the site reads them live, so a meme shows up seconds after it's posted.
+
+<details>
+<summary><b>Adding one to the permanent seeded set (for maintainers)</b></summary>
+
+<br>
+
+The three memes baked into the page live in [`memes/`](memes) and ship with the
+site itself, so they're there before any network call. Adding to that set is
+still a pull request:
 
 ```bash
-git clone https://github.com/Typedlappleeee/test1.git nasdanq && cd nasdanq
-
-cp ~/my-best-meme.png memes/assets/brainlet.png   # 1. drop it in
-$EDITOR memes/index.json                          # 2. add your entry
-node scripts/validate.js                          # 3. check yourself
-node scripts/build.js                             # 4. rebuild the board
-git add -A && git commit -m "deposit: brainlet" && git push
+cp meme.png memes/assets/meme.png
+$EDITOR memes/index.json          # id, title, file, author, caption
+node scripts/validate.js
+node scripts/build.js
+git add -A && git commit -m "deposit: meme" && git push
 ```
 
-Your entry in [`memes/index.json`](memes/index.json):
+Rules and field reference: [memes/README.md](memes/README.md).
 
-```json
-{
-  "id":      "expanding-brainlet",
-  "title":   "Expanding Brainlet",
-  "file":    "assets/brainlet.png",
-  "author":  "@your-handle",
-  "caption": "Four panels. One thesis. Zero peer review."
-}
-```
-
-| Field | Rule |
-| --- | --- |
-| `id` | Lowercase slug, unique — `like-this` |
-| `title` | ≤ 48 characters |
-| `file` | In `memes/assets/`. SVG, PNG, JPG, GIF or WebP. **512KB max.** |
-| `author` | Your GitHub handle, `@like-this` |
-| `caption` | ≤ 160 characters. Deadpan. This is the part people read. |
-
-No account, no wallet, no signature, no gas, nothing to pay. Can't use git?
-Open a [deposit issue](.github/ISSUE_TEMPLATE/deposit-a-meme.yml) and someone
-will list it for you, credited to you.
-
-**The rule CI can't check:** make it a meme, not an ad. No logos, no referral
-links, no other tickers, nothing that needs a wallet. Those get closed.
-
-Full guide: **[memes/README.md](memes/README.md)** · **[CONTRIBUTING.md](CONTRIBUTING.md)**
+</details>
 
 ---
 

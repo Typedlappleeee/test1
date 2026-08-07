@@ -1,57 +1,19 @@
-name: 📥 Deposit a meme (no git required)
-description: Drop your meme here and someone will put it on the NASDANQ board for you.
-title: 'deposit: '
+name: 📥 Drop a meme
+description: Paste your meme. It goes in the bank.
+title: 'meme'
 labels: ['deposit']
 body:
-  - type: markdown
-    attributes:
-      value: |
-        The fastest route is a pull request — see [memes/README.md](../blob/main/memes/README.md).
-        But nobody should be locked out of the board over git, so: fill this in and a
-        contributor will open the PR for you, credited to you.
-
-        **Safety, every time:** nobody from this project will ever DM you, ask you to
-        connect a wallet, or ask for a seed phrase. Verify the $NASDANQ contract
-        address independently before acting on it.
-
-  - type: input
-    id: title
-    attributes:
-      label: Meme title
-      placeholder: Expanding Brainlet
-    validations: { required: true }
-
   - type: textarea
-    id: image
+    id: meme
     attributes:
-      label: The meme
-      description: Drag the image straight into this box. SVG, PNG, JPG, GIF or WebP, under 512KB.
-    validations: { required: true }
-
-  - type: input
-    id: caption
-    attributes:
-      label: Caption
-      description: One line, 160 characters max, deadpan. This is the part people actually read.
-      placeholder: Four panels. One thesis. Zero peer review.
-    validations: { required: true }
-
-  - type: input
-    id: credit
-    attributes:
-      label: Credit it to
-      description: Your GitHub handle, so the board says who deposited it.
-      placeholder: '@your-handle'
+      label: Your meme
+      description: Paste it (Ctrl/⌘+V) or drag the image into this box. That's it.
     validations: { required: true }
 
   - type: checkboxes
-    id: terms
+    id: ok
     attributes:
-      label: Before you deposit
+      label: ''
       options:
-        - label: It's a meme, not an ad — no logos, no referral links, no other tokens or tickers
-          required: true
-        - label: I have the right to share this image, and I'm fine with it being MIT-licensed
-          required: true
-        - label: It doesn't target a private individual and isn't hateful, sexual, or gore
+        - label: It's a meme, not an ad — and it's mine to share
           required: true

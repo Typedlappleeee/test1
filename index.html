@@ -93,6 +93,12 @@
   .ca__copy.done{background:var(--green); color:#04070c; border-color:var(--green)}
   .ca__hint{font-size:11.5px; color:var(--faint); margin:11px 0 0}
   .ca__hint b{color:var(--gold)}
+  /* On a narrow screen the address must wrap, not scroll out of sight —
+     you cannot check an address you can only see two thirds of. */
+  @media (max-width:560px){
+    .ca__addr{white-space:normal; word-break:break-all; line-height:1.5}
+    .ca__copy{width:100%}
+  }
 
   .cta{display:flex; gap:11px; justify-content:center; flex-wrap:wrap; margin-top:26px}
   .btn{display:inline-block; padding:12px 22px; border-radius:9px; font-size:13px; font-weight:700;

@@ -77,6 +77,27 @@
   .legend div{display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--dim)}
   .sw{width:11px; height:11px; border-radius:3px; border:1px solid rgba(0,0,0,.45); flex:none}
 
+  /* ── éditeur de lieu ── */
+  .tools{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+  .tool{
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.6px; cursor:pointer;
+    padding:8px 6px; border-radius:8px; color:var(--dim);
+    border:1px solid var(--line-2); background:var(--panel);
+  }
+  .tool:hover{color:var(--ink)}
+  .tool[aria-pressed="true"]{color:#04070c; background:var(--green); border-color:var(--green)}
+  .palette{display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:5px}
+  .palette button{
+    cursor:pointer; padding:4px 2px 3px; border-radius:7px; background:var(--panel);
+    border:1px solid var(--line-2); color:var(--dim); font-family:var(--mono); font-size:8.5px;
+    letter-spacing:.2px; line-height:1.1; display:flex; flex-direction:column; align-items:center; gap:3px;
+  }
+  .palette button:hover{border-color:var(--green); color:var(--ink)}
+  .palette button[aria-pressed="true"]{border-color:var(--green); background:rgba(34,197,94,.18); color:var(--ink)}
+  .palette .chip{width:100%; height:16px; border-radius:4px; border:1px solid rgba(0,0,0,.5)}
+  .palette canvas{width:30px; height:30px}
+  #sCanvas{cursor:crosshair; touch-action:none}
+
   .toc{margin:10px 0 0; max-height:230px; overflow:auto; border-top:1px solid var(--line); padding-top:8px}
   .toc div{font-size:11.5px; color:var(--dim); display:flex; justify-content:space-between; gap:8px; padding:1px 0}
   .toc b{color:var(--ink); font-weight:600}
@@ -90,6 +111,7 @@
   <p class="sub">Mondes et donjons procéduraux, déterministes : même graine = même carte. Tout tourne en local, aucune dépendance.</p>
   <div class="tabs" role="tablist">
     <button id="tabWorld"   role="tab" aria-selected="true"  aria-controls="paneWorld">Monde</button>
+    <button id="tabSite"    role="tab" aria-selected="false" aria-controls="paneSite">Lieu &amp; édition</button>
     <button id="tabDungeon" role="tab" aria-selected="false" aria-controls="paneDungeon">Donjon</button>
   </div>
 </header>
@@ -170,6 +192,71 @@
     </div>
 
     <div class="stage"><canvas id="wCanvas"></canvas></div>
+  </section>
+
+  <!-- ───────────────────────── LIEU (battlemap + éditeur) ───────────────────────── -->
+  <section id="paneSite" class="layout hidden" role="tabpanel">
+    <div class="panel">
+      <fieldset>
+        <legend>Lieu</legend>
+        <select id="sPlace"></select>
+        <div class="row" style="margin-top:8px">
+          <button class="act" id="sRegen">Régénérer</button>
+          <button class="act" id="sReset">Annuler mes ajouts</button>
+        </div>
+        <p class="hint" id="sInfo">Clique une ville ou un site sur la carte du monde pour ouvrir son plan.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Outil</legend>
+        <div class="tools" id="sTools">
+          <button class="tool" data-tool="select" aria-pressed="true">Déplacer</button>
+          <button class="tool" data-tool="paint"  aria-pressed="false">Terrain</button>
+          <button class="tool" data-tool="fill"   aria-pressed="false">Remplir</button>
+          <button class="tool" data-tool="stamp"  aria-pressed="false">Objet</button>
+          <button class="tool" data-tool="erase"  aria-pressed="false">Gomme</button>
+        </div>
+        <label for="sBrush">Taille du pinceau <span class="val" id="sBrushV">1</span></label>
+        <input type="range" id="sBrush" min="1" max="7" step="1" value="1" />
+        <div class="row" style="margin-top:8px">
+          <button class="act" id="sUndo">↶ Annuler</button>
+          <button class="act" id="sRedo">↷ Refaire</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Terrain</legend>
+        <div class="palette" id="sTiles"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Objets</legend>
+        <div class="palette objs" id="sObjs"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rendu</legend>
+        <label for="sScale">Zoom <span class="val" id="sScaleV">22 px</span></label>
+        <input type="range" id="sScale" min="10" max="44" step="1" value="22" />
+        <div class="check"><input type="checkbox" id="sGrid" checked /><label for="sGrid" style="margin:0">Grille (1 case = 1,50 m)</label></div>
+        <div class="check"><input type="checkbox" id="sShadow" checked /><label for="sShadow" style="margin:0">Ombres portées</label></div>
+      </fieldset>
+
+      <div class="row">
+        <button class="act" id="sPng">Export PNG</button>
+        <button class="act" id="sJson">Export JSON</button>
+      </div>
+      <button class="act" id="sImport" style="margin-top:8px">Importer un JSON</button>
+      <input type="file" id="sFile" accept="application/json" class="hidden" />
+
+      <p class="hint">
+        <b>Clic</b> applique l'outil, <b>glisser</b> peint en continu.
+        Avec <b>Déplacer</b> : glisse un objet, <b>R</b> le fait pivoter, <b>Suppr</b> l'efface.
+        <b>Ctrl+Z</b> / <b>Ctrl+Y</b> pour annuler et refaire. Tes modifications sont gardées dans le navigateur.
+      </p>
+    </div>
+
+    <div class="stage"><canvas id="sCanvas"></canvas></div>
   </section>
 
   <!-- ───────────────────────── DONJON ───────────────────────── -->
@@ -742,8 +829,11 @@ const KIND_LABEL = {
   cave:"Grotte", ruin:"Ruines", tower:"Tour", shrine:"Sanctuaire", camp:"Camp"
 };
 
+let lastWorldView = { s:6, pad:0 };      // pour retrouver la case cliquée
+
 function drawWorld(map, cv, o){
   const s = o.scale, pad = o.parchment ? Math.round(s*3.2) : 0;
+  lastWorldView = { s, pad };
   const W = map.w*s + pad*2, H = map.h*s + pad*2;
   cv.width = W; cv.height = H;
   cv.style.width = W + "px";
@@ -1223,6 +1313,745 @@ function drawDungeon(dg, cv, o){
 }
 
 /* ══════════════════════════════════════════════════════════════
+   Battlemap : le plan détaillé d'un lieu, éditable
+   ══════════════════════════════════════════════════════════════ */
+const GT = { GRASS:0, GRASS_D:1, DIRT:2, ROAD:3, SAND:4, WOOD:5, STONE:6, CARPET:7,
+             WATER:8, ROCK:9, SNOW:10, FARM:11, WALL_W:12, WALL_S:13, VOID:14 };
+const TILE = [
+  { key:"GRASS",   name:"Herbe",    color:"#7ba653", group:0 },
+  { key:"GRASS_D", name:"Herbe +",  color:"#6b9a48", group:0 },
+  { key:"DIRT",    name:"Terre",    color:"#7a6349", group:0 },
+  { key:"ROAD",    name:"Chemin",   color:"#9c8a70", group:0 },
+  { key:"SAND",    name:"Sable",    color:"#cbb789", group:0 },
+  { key:"WOOD",    name:"Plancher", color:"#8a6440", group:2 },
+  { key:"STONE",   name:"Dalles",   color:"#9b978e", group:3 },
+  { key:"CARPET",  name:"Tapis",    color:"#8e4b52", group:4 },
+  { key:"WATER",   name:"Eau",      color:"#5fb6cc", group:5 },
+  { key:"ROCK",    name:"Éboulis",  color:"#6d6660", group:6 },
+  { key:"SNOW",    name:"Neige",    color:"#dfe6ea", group:0 },
+  { key:"FARM",    name:"Champ",    color:"#8d7a44", group:0 },
+  { key:"WALL_W",  name:"Mur bois", color:"#402a1a", group:9 },
+  { key:"WALL_S",  name:"Mur roche",color:"#4e4a43", group:9 },
+  { key:"VOID",    name:"Vide",     color:"#0b0d12", group:10 }
+];
+const SOLID = t => t === GT.WALL_W || t === GT.WALL_S || t === GT.VOID;
+const INK   = "#241c14";
+
+/* Bruit de hachage : une texture stable, sans stocker quoi que ce soit. */
+function hn(x, y, k){
+  let h = (x*374761393 + y*668265263 + (k||0)*2147483647) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1), 16);
+  const r = clamp(((n >> 16) & 255) + amt, 0, 255);
+  const g = clamp(((n >> 8) & 255) + amt, 0, 255);
+  const b = clamp((n & 255) + amt, 0, 255);
+  return "rgb(" + (r|0) + "," + (g|0) + "," + (b|0) + ")";
+}
+
+/* ── Catalogue d'objets ──────────────────────────────────────
+   Chaque dessin est centré sur (0,0), à l'échelle d'une case s. */
+function inkStroke(g, s, w){ g.strokeStyle = INK; g.lineWidth = Math.max(0.8, s*(w || 0.055)); }
+function blob(g, s, r, n, seed, fill){
+  g.beginPath();
+  for(let k=0;k<n;k++){
+    const a = k/n * Math.PI*2;
+    const rr = r * (0.78 + hn(k, seed, 3)*0.42);
+    const x = Math.cos(a)*rr*s, y = Math.sin(a)*rr*s;
+    k ? g.lineTo(x,y) : g.moveTo(x,y);
+  }
+  g.closePath();
+  if(fill){ g.fillStyle = fill; g.fill(); }
+}
+const OBJS = {
+  tree: { name:"Arbre", cat:"nature", draw(g,s,o){
+    blob(g, s, 0.64, 13, o.v, "#335c2c"); inkStroke(g,s,0.05); g.stroke();
+    g.save(); g.translate(-s*0.05, -s*0.06);
+    blob(g, s, 0.5, 12, o.v+7, "#477a35");
+    g.translate(-s*0.05, -s*0.05);
+    blob(g, s, 0.3, 10, o.v+3, "#5f9c46");
+    g.restore();
+  }},
+  pine: { name:"Sapin", cat:"nature", draw(g,s,o){
+    g.fillStyle = "#2f5c39";
+    for(let k=0;k<3;k++){
+      const r = 0.62 - k*0.15, y = -k*0.16*s;
+      g.beginPath(); g.moveTo(0, y - r*s); g.lineTo(r*s, y + r*s*0.55); g.lineTo(-r*s, y + r*s*0.55);
+      g.closePath(); g.fillStyle = k ? "#3b7046" : "#2f5c39"; g.fill(); inkStroke(g,s,0.04); g.stroke();
+    }
+  }},
+  bush: { name:"Buisson", cat:"nature", draw(g,s,o){
+    blob(g, s, 0.36, 7, o.v, "#4a7c3c"); inkStroke(g,s,0.045); g.stroke();
+  }},
+  flowers: { name:"Fleurs", cat:"nature", draw(g,s,o){
+    for(let k=0;k<5;k++){
+      const a = k/5*Math.PI*2 + o.v, r = s*0.2;
+      g.fillStyle = ["#e8d34e","#e07a9a","#9ac4f0","#f0a24e","#d7e8f2"][k%5];
+      g.beginPath(); g.arc(Math.cos(a)*r, Math.sin(a)*r, s*0.07, 0, Math.PI*2); g.fill();
+    }
+  }},
+  rock: { name:"Rocher", cat:"nature", draw(g,s,o){
+    blob(g, s, 0.42, 6, o.v, "#9a948c"); inkStroke(g,s); g.stroke();
+    blob(g, s*0.5, 0.35, 6, o.v+5, "#b3ada4");
+  }},
+  log: { name:"Tronc", cat:"nature", draw(g,s){
+    g.fillStyle = "#6b4a2e";
+    g.beginPath(); g.roundRect(-s*0.5, -s*0.16, s, s*0.32, s*0.1); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#8a6440"; g.beginPath(); g.ellipse(s*0.42, 0, s*0.09, s*0.15, 0, 0, Math.PI*2); g.fill();
+  }},
+  mushroom: { name:"Champi.", cat:"nature", draw(g,s){
+    g.fillStyle = "#e8e0cf"; g.fillRect(-s*0.06, -s*0.02, s*0.12, s*0.24);
+    g.fillStyle = "#b4483f"; g.beginPath(); g.arc(0, -s*0.04, s*0.2, Math.PI, 0); g.fill(); inkStroke(g,s,0.04); g.stroke();
+  }},
+  barrel: { name:"Tonneau", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#7a5230"; g.beginPath(); g.arc(0,0,s*0.32,0,Math.PI*2); g.fill(); inkStroke(g,s); g.stroke();
+    g.strokeStyle = "#4a3020"; g.lineWidth = Math.max(0.7, s*0.05);
+    g.beginPath(); g.arc(0,0,s*0.2,0,Math.PI*2); g.stroke();
+    g.beginPath(); g.moveTo(-s*0.32,0); g.lineTo(s*0.32,0); g.stroke();
+  }},
+  crate: { name:"Caisse", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#8a6b42"; g.fillRect(-s*0.32,-s*0.32,s*0.64,s*0.64); inkStroke(g,s); g.strokeRect(-s*0.32,-s*0.32,s*0.64,s*0.64);
+    g.beginPath(); g.moveTo(-s*0.32,-s*0.32); g.lineTo(s*0.32,s*0.32); g.moveTo(s*0.32,-s*0.32); g.lineTo(-s*0.32,s*0.32); g.stroke();
+  }},
+  chest: { name:"Coffre", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#8a6234"; g.beginPath(); g.roundRect(-s*0.36,-s*0.26,s*0.72,s*0.52,s*0.06); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#e0b64e"; g.fillRect(-s*0.36,-s*0.06,s*0.72,s*0.12);
+    g.fillRect(-s*0.07,-s*0.26,s*0.14,s*0.52); g.strokeRect(-s*0.07,-s*0.26,s*0.14,s*0.52);
+  }},
+  sack: { name:"Sac", cat:"mobilier", draw(g,s,o){
+    blob(g, s, 0.3, 7, o.v, "#c2ac7e"); inkStroke(g,s); g.stroke();
+    g.beginPath(); g.moveTo(-s*0.1,-s*0.22); g.lineTo(s*0.1,-s*0.22); g.stroke();
+  }},
+  table: { name:"Table", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#9a7043"; g.beginPath(); g.roundRect(-s*0.62,-s*0.34,s*1.24,s*0.68,s*0.06); g.fill();
+    inkStroke(g,s); g.stroke();
+    g.strokeStyle = "rgba(60,40,24,.5)"; g.lineWidth = Math.max(0.6,s*0.03);
+    for(let k=-2;k<=2;k++){ g.beginPath(); g.moveTo(k*s*0.22, -s*0.34); g.lineTo(k*s*0.22, s*0.34); g.stroke(); }
+  }},
+  tableR: { name:"Table ⬤", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#9a7043"; g.beginPath(); g.arc(0,0,s*0.42,0,Math.PI*2); g.fill(); inkStroke(g,s); g.stroke();
+    g.strokeStyle = "rgba(60,40,24,.45)"; g.beginPath(); g.arc(0,0,s*0.26,0,Math.PI*2); g.stroke();
+  }},
+  chair: { name:"Chaise", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#8a6440"; g.beginPath(); g.roundRect(-s*0.22,-s*0.22,s*0.44,s*0.44,s*0.05); g.fill();
+    inkStroke(g,s,0.045); g.stroke();
+    g.fillStyle = "#6b4a2e"; g.fillRect(-s*0.22,-s*0.28,s*0.44,s*0.1);
+  }},
+  bed: { name:"Lit", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#7a5230"; g.beginPath(); g.roundRect(-s*0.4,-s*0.72,s*0.8,s*1.44,s*0.08); g.fill();
+    inkStroke(g,s); g.stroke();
+    g.fillStyle = "#c9d3dc"; g.beginPath(); g.roundRect(-s*0.32,-s*0.6,s*0.64,s*0.34,s*0.06); g.fill();
+    g.fillStyle = "#8c9fb2"; g.beginPath(); g.roundRect(-s*0.36,-s*0.2,s*0.72,s*0.86,s*0.06); g.fill();
+    inkStroke(g,s,0.035); g.stroke();
+  }},
+  bookshelf: { name:"Étagère", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#5d3f26"; g.fillRect(-s*0.46,-s*0.24,s*0.92,s*0.48); inkStroke(g,s); g.strokeRect(-s*0.46,-s*0.24,s*0.92,s*0.48);
+    const cols = ["#a8474a","#4a6ea8","#c8a24a","#4a8a5e","#9a6ab0"];
+    for(let k=0;k<7;k++){
+      g.fillStyle = cols[k%5];
+      g.fillRect(-s*0.42 + k*s*0.12, -s*0.18, s*0.09, s*0.36);
+    }
+  }},
+  hearth: { name:"Âtre", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#6f6a63"; g.beginPath(); g.roundRect(-s*0.5,-s*0.3,s,s*0.6,s*0.06); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#2b241d"; g.beginPath(); g.roundRect(-s*0.32,-s*0.16,s*0.64,s*0.4,s*0.05); g.fill();
+    g.fillStyle = "#e88a3c"; g.beginPath(); g.ellipse(0,s*0.04,s*0.2,s*0.12,0,0,Math.PI*2); g.fill();
+  }},
+  campfire: { name:"Feu", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#8a8078";
+    for(let k=0;k<7;k++){ const a=k/7*Math.PI*2; g.beginPath(); g.arc(Math.cos(a)*s*0.34, Math.sin(a)*s*0.34, s*0.09, 0, Math.PI*2); g.fill(); }
+    g.fillStyle = "#6b4a2e";
+    g.save(); g.rotate(0.6); g.fillRect(-s*0.3,-s*0.05,s*0.6,s*0.1); g.rotate(1.6); g.fillRect(-s*0.3,-s*0.05,s*0.6,s*0.1); g.restore();
+    g.fillStyle = "#f0a63c"; g.beginPath(); g.arc(0,0,s*0.17,0,Math.PI*2); g.fill();
+    g.fillStyle = "#f5dc7a"; g.beginPath(); g.arc(0,-s*0.03,s*0.09,0,Math.PI*2); g.fill();
+  }},
+  well: { name:"Puits", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#8e8b84"; g.beginPath(); g.arc(0,0,s*0.48,0,Math.PI*2); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#22303c"; g.beginPath(); g.arc(0,0,s*0.3,0,Math.PI*2); g.fill();
+    g.fillStyle = "#6b4a2e"; g.fillRect(-s*0.52,-s*0.06,s*1.04,s*0.12); inkStroke(g,s,0.04); g.strokeRect(-s*0.52,-s*0.06,s*1.04,s*0.12);
+  }},
+  cart: { name:"Charrette", cat:"mobilier", draw(g,s){
+    g.fillStyle = "#8a6440"; g.beginPath(); g.roundRect(-s*0.6,-s*0.38,s*1.2,s*0.76,s*0.06); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#3a2a1c";
+    for(const sx of [-0.42, 0.42]){ g.beginPath(); g.ellipse(sx*s, -s*0.44, s*0.16, s*0.07, 0, 0, Math.PI*2); g.fill();
+                                    g.beginPath(); g.ellipse(sx*s,  s*0.44, s*0.16, s*0.07, 0, 0, Math.PI*2); g.fill(); }
+  }},
+  haystack: { name:"Foin", cat:"mobilier", draw(g,s,o){
+    blob(g, s, 0.44, 8, o.v, "#c9a94c"); inkStroke(g,s); g.stroke();
+    g.strokeStyle = "rgba(90,68,26,.5)";
+    for(let k=-1;k<=1;k++){ g.beginPath(); g.moveTo(-s*0.4, k*s*0.18); g.lineTo(s*0.4, k*s*0.18); g.stroke(); }
+  }},
+  fence: { name:"Barrière", cat:"structure", draw(g,s){
+    g.fillStyle = "#6b4a2e"; inkStroke(g,s,0.04);
+    g.fillRect(-s*0.5,-s*0.1,s,s*0.08); g.fillRect(-s*0.5,s*0.06,s,s*0.08);
+    for(const x of [-0.38,0,0.38]){ g.fillRect(x*s-s*0.05,-s*0.26,s*0.1,s*0.5); g.strokeRect(x*s-s*0.05,-s*0.26,s*0.1,s*0.5); }
+  }},
+  door: { name:"Porte", cat:"structure", draw(g,s){
+    g.fillStyle = "#a3743f"; g.fillRect(-s*0.5,-s*0.18,s,s*0.36); inkStroke(g,s); g.strokeRect(-s*0.5,-s*0.18,s,s*0.36);
+    g.fillStyle = "#e0c064"; g.beginPath(); g.arc(s*0.3,0,s*0.06,0,Math.PI*2); g.fill();
+  }},
+  stairs: { name:"Escalier", cat:"structure", draw(g,s){
+    inkStroke(g,s,0.04);
+    for(let k=0;k<4;k++){
+      g.fillStyle = shade("#8e8b84", -k*10);
+      g.fillRect(-s*0.44 + k*s*0.03, -s*0.44 + k*s*0.22, s*0.88 - k*s*0.06, s*0.2);
+      g.strokeRect(-s*0.44 + k*s*0.03, -s*0.44 + k*s*0.22, s*0.88 - k*s*0.06, s*0.2);
+    }
+  }},
+  pillar: { name:"Colonne", cat:"structure", draw(g,s){
+    g.fillStyle = "#a8a49b"; g.beginPath(); g.arc(0,0,s*0.34,0,Math.PI*2); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#c4c0b6"; g.beginPath(); g.arc(-s*0.06,-s*0.06,s*0.18,0,Math.PI*2); g.fill();
+  }},
+  statue: { name:"Statue", cat:"structure", draw(g,s){
+    g.fillStyle = "#9a968d"; g.beginPath(); g.arc(0,0,s*0.4,0,Math.PI*2); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#bdb9af";
+    g.beginPath(); g.arc(0,-s*0.12,s*0.13,0,Math.PI*2); g.fill();
+    g.beginPath(); g.roundRect(-s*0.14, s*0.0, s*0.28, s*0.26, s*0.06); g.fill();
+  }},
+  altar: { name:"Autel", cat:"structure", draw(g,s){
+    g.fillStyle = "#b0aba0"; g.beginPath(); g.roundRect(-s*0.55,-s*0.32,s*1.1,s*0.64,s*0.05); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#8e5b8e"; g.beginPath(); g.arc(0,0,s*0.14,0,Math.PI*2); g.fill();
+  }},
+  anvil: { name:"Enclume", cat:"structure", draw(g,s){
+    g.fillStyle = "#3f4247"; g.beginPath();
+    g.moveTo(-s*0.4,-s*0.12); g.lineTo(s*0.4,-s*0.12); g.lineTo(s*0.2,s*0.06); g.lineTo(s*0.26,s*0.2);
+    g.lineTo(-s*0.26,s*0.2); g.lineTo(-s*0.2,s*0.06); g.closePath(); g.fill(); inkStroke(g,s); g.stroke();
+  }},
+  tent: { name:"Tente", cat:"structure", draw(g,s){
+    g.fillStyle = "#9e7a4e"; g.beginPath();
+    g.moveTo(0,-s*0.6); g.lineTo(s*0.62,s*0.5); g.lineTo(-s*0.62,s*0.5); g.closePath(); g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#3a2a1c"; g.beginPath();
+    g.moveTo(0,-s*0.3); g.lineTo(s*0.2,s*0.5); g.lineTo(-s*0.2,s*0.5); g.closePath(); g.fill();
+  }},
+  boat: { name:"Barque", cat:"structure", draw(g,s){
+    g.fillStyle = "#8a6440"; g.beginPath();
+    g.moveTo(0,-s*0.85); g.quadraticCurveTo(s*0.45,0, 0, s*0.85); g.quadraticCurveTo(-s*0.45,0, 0,-s*0.85);
+    g.fill(); inkStroke(g,s); g.stroke();
+    g.fillStyle = "#5d3f26"; g.fillRect(-s*0.24,-s*0.06,s*0.48,s*0.12);
+  }},
+  torch: { name:"Torche", cat:"structure", draw(g,s){
+    g.fillStyle = "#5d3f26"; g.fillRect(-s*0.05,-s*0.05,s*0.1,s*0.3);
+    g.fillStyle = "rgba(240,166,60,.35)"; g.beginPath(); g.arc(0,-s*0.12,s*0.3,0,Math.PI*2); g.fill();
+    g.fillStyle = "#f5b93c"; g.beginPath(); g.arc(0,-s*0.12,s*0.12,0,Math.PI*2); g.fill();
+  }},
+  rug: { name:"Tapis", cat:"structure", draw(g,s){
+    g.fillStyle = "#8e4b52"; g.beginPath(); g.roundRect(-s*0.75,-s*0.5,s*1.5,s,s*0.06); g.fill(); inkStroke(g,s,0.04); g.stroke();
+    g.strokeStyle = "#d8c08a"; g.lineWidth = Math.max(0.7,s*0.04);
+    g.strokeRect(-s*0.62,-s*0.38,s*1.24,s*0.76);
+  }},
+  bones: { name:"Ossements", cat:"divers", draw(g,s,o){
+    g.fillStyle = "#ddd6c4"; inkStroke(g,s,0.035);
+    g.beginPath(); g.arc(-s*0.1,0,s*0.14,0,Math.PI*2); g.fill(); g.stroke();
+    g.save(); g.rotate(o.v);
+    g.beginPath(); g.roundRect(0,-s*0.05,s*0.4,s*0.1,s*0.05); g.fill(); g.stroke();
+    g.restore();
+  }},
+  token: { name:"Monstre", cat:"divers", draw(g,s){
+    g.fillStyle = "#c0453f"; g.beginPath(); g.arc(0,0,s*0.34,0,Math.PI*2); g.fill();
+    inkStroke(g,s); g.stroke();
+    g.fillStyle = "#f2d9d7"; g.beginPath(); g.arc(-s*0.11,-s*0.06,s*0.06,0,Math.PI*2);
+    g.arc(s*0.11,-s*0.06,s*0.06,0,Math.PI*2); g.fill();
+  }},
+  hero: { name:"Héros", cat:"divers", draw(g,s){
+    g.fillStyle = "#3f8fd0"; g.beginPath(); g.arc(0,0,s*0.34,0,Math.PI*2); g.fill();
+    inkStroke(g,s); g.stroke();
+    g.fillStyle = "#eaf2fa"; g.beginPath(); g.arc(0,-s*0.05,s*0.13,0,Math.PI*2); g.fill();
+  }},
+  trap: { name:"Piège", cat:"divers", draw(g,s){
+    inkStroke(g,s,0.07); g.strokeStyle = "#d05a4a";
+    g.beginPath(); g.moveTo(-s*0.26,-s*0.26); g.lineTo(s*0.26,s*0.26);
+    g.moveTo(s*0.26,-s*0.26); g.lineTo(-s*0.26,s*0.26); g.stroke();
+  }},
+  signpost: { name:"Panneau", cat:"divers", draw(g,s){
+    g.fillStyle = "#6b4a2e"; g.fillRect(-s*0.04,-s*0.1,s*0.08,s*0.4);
+    g.fillStyle = "#a3743f"; g.beginPath(); g.roundRect(-s*0.3,-s*0.32,s*0.6,s*0.26,s*0.04); g.fill();
+    inkStroke(g,s,0.04); g.stroke();
+  }}
+};
+const OBJ_KEYS = Object.keys(OBJS);
+
+/* ── Structure d'un plan ─────────────────────────────────────── */
+function makeSite(w, h, base){
+  return { w, h, ground: new Uint8Array(w*h).fill(base), objects: [] };
+}
+function addObj(site, type, x, y, r, sc){
+  site.objects.push({ type, x, y, r: r || 0, sc: sc || 1, v: hn(x*13, y*7, site.objects.length) * 6.28 });
+}
+function rect(site, x, y, w, h, tile){
+  for(let j=Math.max(0,y); j<Math.min(site.h, y+h); j++)
+    for(let i=Math.max(0,x); i<Math.min(site.w, x+w); i++) site.ground[j*site.w + i] = tile;
+}
+
+/* ── Village, ville, port ────────────────────────────────────── */
+function genSettlement(poi, worldBiome, rng){
+  const big  = poi.kind === "capital" || poi.kind === "city";
+  const w = big ? 60 : 46, h = big ? 44 : 34;
+  const cold = worldBiome === "SNOW" || worldBiome === "TUNDRA" || worldBiome === "TAIGA";
+  const arid = worldBiome === "DESERT" || worldBiome === "SAVANNA";
+  const base = cold ? GT.SNOW : arid ? GT.SAND : GT.GRASS;
+  const treeType = cold ? "pine" : "tree";
+  const site = makeSite(w, h, base);
+  const stone = big || cold;
+
+  // Fond : larges taches d'herbe plus sombre, aux contours irréguliers.
+  for(let k=0; k<w*h/70; k++){
+    const cx0 = randInt(rng,0,w-1), cy0 = randInt(rng,0,h-1), r = randInt(rng,3,6);
+    for(let y=cy0-r; y<=cy0+r; y++) for(let x=cx0-r; x<=cx0+r; x++){
+      if(x<0||y<0||x>=w||y>=h) continue;
+      const d = Math.hypot(x-cx0, y-cy0) + hn(x,y,k)*1.6 - 0.8;
+      if(d > r) continue;
+      site.ground[y*w + x] = base === GT.GRASS ? GT.GRASS_D : base;
+    }
+  }
+
+  // Rues : une principale est-ouest, une transversale, une place au croisement.
+  const roadY = (h>>1) + randInt(rng,-2,2), roadX = (w>>1) + randInt(rng,-3,3);
+  rect(site, 0, roadY-1, w, 3, GT.ROAD);
+  rect(site, roadX-1, 0, 3, h, GT.ROAD);
+  const plaza = big ? 5 : 3;
+  rect(site, roadX-plaza, roadY-plaza, plaza*2+1, plaza*2+1, GT.DIRT);
+  addObj(site, "well", roadX + 0.5, roadY + 0.5);
+
+  // Port : une baie à l'est, avec pontons et barques.
+  const port = poi.kind === "port";
+  if(port){
+    for(let y=0;y<h;y++){
+      const cut = w - 8 + Math.round(Math.sin(y*0.4)*1.6);
+      for(let x=cut; x<w; x++) site.ground[y*w + x] = GT.WATER;
+      site.ground[y*w + Math.max(0,cut-1)] = GT.SAND;
+    }
+    for(let k=0;k<2;k++){
+      const py = randInt(rng, 6, h-8);
+      rect(site, w-10, py, 8, 2, GT.WOOD);
+      addObj(site, "boat", w-3.5, py + (rng()<0.5 ? -1.5 : 3.5), rng()*0.5);
+      addObj(site, "crate", w-9.5, py - 0.5);
+    }
+  }
+
+  const built = [];
+  const fits = (x, y, bw, bh) => {
+    if(x<2 || y<2 || x+bw > w-2 || y+bh > h-2) return false;
+    for(const b of built) if(x < b.x+b.w+2 && x+bw+2 > b.x && y < b.y+b.h+2 && y+bh+2 > b.y) return false;
+    for(let j=y;j<y+bh;j++) for(let i=x;i<x+bw;i++){
+      const t = site.ground[j*w + i];
+      if(t === GT.ROAD || t === GT.WATER || t === GT.WOOD) return false;
+    }
+    return true;
+  };
+
+  function building(x, y, bw, bh, doorSide){
+    const wall = stone && rng() < 0.55 ? GT.WALL_S : GT.WALL_W;
+    for(let j=y;j<y+bh;j++) for(let i=x;i<x+bw;i++){
+      const border = i===x || j===y || i===x+bw-1 || j===y+bh-1;
+      site.ground[j*w + i] = border ? wall : GT.WOOD;
+    }
+    // Porte : au milieu du côté qui donne sur la rue.
+    let dx, dy, rot = 0;
+    if(doorSide === "N"){ dx = x + (bw>>1); dy = y;        rot = 0; }
+    if(doorSide === "S"){ dx = x + (bw>>1); dy = y+bh-1;   rot = 0; }
+    if(doorSide === "W"){ dx = x;           dy = y+(bh>>1); rot = Math.PI/2; }
+    if(doorSide === "E"){ dx = x+bw-1;      dy = y+(bh>>1); rot = Math.PI/2; }
+    site.ground[dy*w + dx] = GT.WOOD;
+    addObj(site, "door", dx + 0.5, dy + 0.5, rot);
+
+    // Un sentier relie le seuil à la rue : sinon les maisons flottent dans l'herbe.
+    const step = doorSide === "N" ? [0,-1] : doorSide === "S" ? [0,1] : doorSide === "W" ? [-1,0] : [1,0];
+    let px2 = dx, py2 = dy;
+    for(let k=0;k<9;k++){
+      px2 += step[0]; py2 += step[1];
+      if(px2<0 || py2<0 || px2>=w || py2>=h) break;
+      const t2 = site.ground[py2*w + px2];
+      if(t2 === GT.ROAD || t2 === GT.DIRT || SOLID(t2) || t2 === GT.WATER) break;
+      site.ground[py2*w + px2] = GT.DIRT;
+    }
+
+    // Ameublement : ce qu'on trouve dans une maison, sans encombrer la porte.
+    const free = [];
+    for(let j=y+1;j<y+bh-1;j++) for(let i=x+1;i<x+bw-1;i++)
+      if(Math.abs(i-dx) + Math.abs(j-dy) > 1) free.push([i,j]);
+    const shuffled = free.sort(() => rng() - 0.5);
+    const kit = rng() < 0.22
+      ? ["hearth","table","chair","chair","barrel","bookshelf"]                 // taverne
+      : rng() < 0.2
+        ? ["anvil","crate","barrel","table"]                                    // forge
+        : ["bed","table","chair","hearth","crate","bookshelf","barrel"];        // maison
+    for(const type of kit){
+      if(!shuffled.length || rng() < 0.18) continue;
+      const [i,j] = shuffled.pop();
+      addObj(site, type, i + 0.5, j + 0.5, type === "bed" ? (rng()<0.5 ? 0 : Math.PI/2) : 0);
+    }
+    if(rng() < 0.5){
+      const [i,j] = shuffled.length ? shuffled.pop() : [x+1,y+1];
+      addObj(site, "rug", i + 0.5, j + 0.5);
+    }
+    built.push({ x, y, w:bw, h:bh });
+  }
+
+  // Ruelles secondaires : une trame de village plutôt qu'une simple croix.
+  const lanes = { h:[roadY], v:[roadX] };
+  if(big){
+    lanes.h.push(clamp(roadY - randInt(rng,9,12), 4, h-5), clamp(roadY + randInt(rng,9,12), 4, h-5));
+    lanes.v.push(clamp(roadX - randInt(rng,12,16), 4, w-5), clamp(roadX + randInt(rng,12,16), 4, w-5));
+  } else {
+    lanes.h.push(clamp(roadY + (rng()<0.5 ? -9 : 9), 4, h-5));
+  }
+  for(let k=1;k<lanes.h.length;k++) rect(site, 2, lanes.h[k], w-4, 2, GT.DIRT);
+  for(let k=1;k<lanes.v.length;k++) rect(site, lanes.v[k], 2, 2, h-4, GT.DIRT);
+
+  // Les maisons s'alignent le long des rues, en alternant les côtés.
+  for(const axis of ["h","v"]){
+    for(const line of lanes[axis]){
+      let p = 3;
+      const limit = axis === "h" ? w-6 : h-6;
+      while(p < limit){
+        const len = randInt(rng, 5, big ? 10 : 8);
+        const dep = randInt(rng, 4, 7);
+        for(const side of [-1, 1]){
+          if(rng() < 0.14) continue;
+          let x, y, door;
+          if(axis === "h"){
+            x = p; y = side < 0 ? line - 2 - dep : line + 3;
+            door = side < 0 ? "S" : "N";
+            if(fits(x, y, len, dep)) building(x, y, len, dep, door);
+          } else {
+            y = p; x = side < 0 ? line - 2 - len : line + 3;
+            door = side < 0 ? "E" : "W";
+            if(fits(x, y, dep, len)) building(x, y, dep, len, door);
+          }
+        }
+        p += len + randInt(rng, 2, 3);
+      }
+    }
+  }
+
+  // Un marché sur la place : étals, charrettes, ballots.
+  const stalls = big ? 7 : 4;
+  for(let k=0;k<stalls;k++){
+    const a = k/stalls * Math.PI*2, r = plaza - 1.2;
+    const sx = roadX + 0.5 + Math.cos(a)*r, sy = roadY + 0.5 + Math.sin(a)*r;
+    if(sx < 1 || sy < 1 || sx > w-1 || sy > h-1) continue;
+    addObj(site, ["table","cart","haystack","crate","barrel","tableR","sack"][k % 7],
+           Math.floor(sx) + 0.5, Math.floor(sy) + 0.5, rng() < 0.5 ? 0 : Math.PI/2);
+  }
+
+  // Enceinte pour les grandes villes : palissade ou muraille, avec ses portes.
+  if(big){
+    const m = 1, wall = stone ? GT.WALL_S : GT.WALL_W;
+    for(let x=m;x<w-m;x++){ site.ground[m*w + x] = wall; site.ground[(h-m-1)*w + x] = wall; }
+    for(let y=m;y<h-m;y++){ site.ground[y*w + m] = wall; site.ground[y*w + (w-m-1)] = wall; }
+    for(const [gx,gy] of [[m,roadY],[w-m-1,roadY],[roadX,m],[roadX,h-m-1]]){
+      site.ground[gy*w + gx] = GT.ROAD;
+      site.ground[Math.min(h-1,gy+ (gx===m||gx===w-m-1 ? 1 : 0))*w + gx] = GT.ROAD;
+      addObj(site, "door", gx + 0.5, gy + 0.5, (gx===m||gx===w-m-1) ? Math.PI/2 : 0);
+    }
+    if(port) for(let y=m;y<h-m;y++) if(site.ground[y*w + (w-m-1)] === GT.WALL_S || site.ground[y*w + (w-m-1)] === GT.WALL_W){
+      if(rng() < 0.35) site.ground[y*w + (w-m-1)] = GT.WATER;
+    }
+  }
+
+  // Décor extérieur : arbres, buissons, cultures, charrettes, feux de camp.
+  const openCell = () => {
+    for(let k=0;k<40;k++){
+      const x = randInt(rng,1,w-2), y = randInt(rng,1,h-2), t = site.ground[y*w + x];
+      if(t === base || t === GT.GRASS_D) return [x,y];
+    }
+    return null;
+  };
+  const decor = Math.round(w*h/34);
+  for(let k=0;k<decor;k++){
+    const c = openCell(); if(!c) continue;
+    const roll = rng();
+    const type = roll < 0.46 ? treeType : roll < 0.62 ? "bush" : roll < 0.71 ? "rock"
+               : roll < 0.79 ? "flowers" : roll < 0.86 ? "haystack" : roll < 0.93 ? "log" : "cart";
+    // Les arbres dominent le décor : ils débordent sur les cases voisines.
+    const sc = type === "tree" ? 1.5 + rng()*0.5 : type === "pine" ? 1.4 + rng()*0.4 : 1;
+    addObj(site, type, c[0] + 0.5, c[1] + 0.5, rng() < 0.5 ? 0 : Math.PI/2, sc);
+  }
+  // Un ou deux champs labourés en périphérie.
+  for(let k=0;k<(big?3:2);k++){
+    const fx = randInt(rng,2,w-12), fy = randInt(rng,2,h-9);
+    let clear = true;
+    for(const b of built) if(fx < b.x+b.w+1 && fx+10 > b.x && fy < b.y+b.h+1 && fy+7 > b.y) clear = false;
+    if(!clear) continue;
+    for(let j=fy;j<fy+7;j++) for(let i=fx;i<fx+10;i++)
+      if(site.ground[j*w+i] === base || site.ground[j*w+i] === GT.GRASS_D)
+        site.ground[j*w+i] = (j-fy) % 2 ? GT.FARM : GT.DIRT;
+    for(let i=fx;i<fx+10;i++){
+      if(site.ground[(fy-1)*w+i] === base) addObj(site, "fence", i + 0.5, fy - 0.5);
+    }
+  }
+  addObj(site, "campfire", roadX - 2.5, roadY + 2.5);
+  addObj(site, "signpost", roadX + 2.5, roadY - 2.5);
+  return site;
+}
+
+/* ── Camp en plein air ───────────────────────────────────────── */
+function genCamp(poi, worldBiome, rng){
+  const w = 38, h = 28;
+  const cold = worldBiome === "SNOW" || worldBiome === "TUNDRA" || worldBiome === "TAIGA";
+  const site = makeSite(w, h, cold ? GT.SNOW : GT.GRASS);
+  const cx0 = w>>1, cy0 = h>>1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const d = Math.hypot(x-cx0, y-cy0);
+    if(d < 7 + hn(x,y,1)*2) site.ground[y*w + x] = GT.DIRT;
+  }
+  addObj(site, "campfire", cx0 + 0.5, cy0 + 0.5);
+  const tents = randInt(rng, 4, 7);
+  for(let k=0;k<tents;k++){
+    const a = k/tents * Math.PI*2 + rng()*0.3, r = 4.5 + rng()*1.5;
+    addObj(site, "tent", cx0 + 0.5 + Math.cos(a)*r, cy0 + 0.5 + Math.sin(a)*r);
+  }
+  for(let k=0;k<6;k++){
+    const a = rng()*Math.PI*2, r = 2 + rng()*4;
+    addObj(site, pick(rng, ["crate","barrel","sack","haystack","log","bones"]),
+           Math.floor(cx0 + Math.cos(a)*r) + 0.5, Math.floor(cy0 + Math.sin(a)*r) + 0.5);
+  }
+  // Une palissade en arc de cercle, du côté exposé.
+  const gapA = rng()*Math.PI*2;
+  for(let k=0;k<22;k++){
+    const a = gapA + k/22 * Math.PI*1.25, r = 9.5;
+    const fx = Math.floor(cx0 + Math.cos(a)*r) + 0.5, fy = Math.floor(cy0 + Math.sin(a)*r) + 0.5;
+    if(fx < 1 || fy < 1 || fx > w-1 || fy > h-1) continue;
+    addObj(site, "fence", fx, fy, Math.abs(Math.cos(a)) > 0.6 ? Math.PI/2 : 0);
+  }
+  // Un point d'eau, parce qu'un camp s'installe près d'une source.
+  const px0 = randInt(rng, 4, w-8), py0 = randInt(rng, 3, h-6);
+  if(Math.hypot(px0-cx0, py0-cy0) > 9){
+    for(let y=py0-3; y<=py0+3; y++) for(let x=px0-3; x<=px0+3; x++){
+      if(x<0 || y<0 || x>=w || y>=h) continue;
+      if(Math.hypot(x-px0, (y-py0)*1.3) < 2.1 + hn(x,y,5)*0.9) site.ground[y*w + x] = GT.WATER;
+    }
+  }
+  for(let k=0;k<34;k++){
+    const x = randInt(rng,0,w-1), y = randInt(rng,0,h-1);
+    if(site.ground[y*w + x] !== GT.GRASS && site.ground[y*w + x] !== GT.SNOW) continue;
+    const roll = rng();
+    const type = roll < 0.62 ? (cold ? "pine" : "tree") : roll < 0.78 ? "bush" : roll < 0.9 ? "rock" : "log";
+    addObj(site, type, x + 0.5, y + 0.5, rng()*0.4,
+           type === "tree" ? 1.5 + rng()*0.5 : type === "pine" ? 1.4 + rng()*0.4 : 1);
+  }
+  addObj(site, "cart", cx0 - 5.5, cy0 + 5.5);
+  addObj(site, "token", cx0 + 1.5, cy0 - 1.5);
+  addObj(site, "token", cx0 - 2.5, cy0 + 0.5);
+  return site;
+}
+
+/* ── Intérieur : donjon, grotte, ruine, tour, sanctuaire ─────── */
+const ROLE_KIT = {
+  "dortoir":["bed","bed","chest"], "chapelle":["altar","pillar","pillar"],
+  "archives":["bookshelf","bookshelf","table"], "bibliothèque":["bookshelf","bookshelf","bookshelf","chair"],
+  "cellier":["barrel","barrel","crate"], "réserve":["crate","crate","sack"],
+  "atelier":["anvil","table","crate"], "laboratoire":["table","bookshelf","barrel"],
+  "garde":["table","chair","crate"], "salle du trône":["statue","pillar","pillar","rug"],
+  "salle du puits":["well"], "fosse":["bones","bones"], "salle du boss":["statue","chest","bones"],
+  "entrée":["torch","signpost"]
+};
+function genInterior(poi, seedStr, rng){
+  const theme = poi.kind === "cave" ? "cave" : poi.kind === "ruin" ? "keep"
+              : poi.kind === "tower" ? "keep" : poi.kind === "shrine" ? "keep" : "crypt";
+  const small = poi.kind === "shrine" || poi.kind === "tower";
+  const dg = generateDungeon({ seed: seedStr, theme, width: small ? 34 : 50,
+                               density: small ? 0.45 : 0.75, loops: 0.3, loot: 0.6 });
+  const site = makeSite(dg.w, dg.h, GT.VOID);
+  const wallTile = poi.kind === "cave" ? GT.ROCK : GT.WALL_S;
+
+  for(let y=0;y<dg.h;y++) for(let x=0;x<dg.w;x++){
+    const t = dg.tiles[y*dg.w + x];
+    let g2 = GT.VOID;
+    if(t === T.FLOOR || t === T.DOOR || t === T.STAIR_UP || t === T.STAIR_DOWN) g2 = GT.STONE;
+    else if(t === T.WATER)  g2 = GT.WATER;
+    else if(t === T.RUBBLE) g2 = GT.ROCK;
+    else {
+      // Un mur n'est dessiné que s'il borde un espace praticable.
+      let touch = false;
+      for(let oy=-1;oy<=1 && !touch;oy++) for(let ox=-1;ox<=1;ox++){
+        const nx2 = x+ox, ny2 = y+oy;
+        if(nx2<0||ny2<0||nx2>=dg.w||ny2>=dg.h) continue;
+        if(dg.tiles[ny2*dg.w + nx2] !== T.WALL){ touch = true; break; }
+      }
+      g2 = touch ? wallTile : GT.VOID;
+    }
+    site.ground[y*dg.w + x] = g2;
+  }
+
+  const used = new Set();
+  for(const d of dg.doors){
+    const vertical = dg.tiles[d.y*dg.w + Math.max(0,d.x-1)] === T.WALL;
+    addObj(site, "door", d.x + 0.5, d.y + 0.5, vertical ? 0 : Math.PI/2);
+    used.add(d.x + "," + d.y);
+  }
+  for(const r of dg.rooms){
+    if(r.id === dg.entranceId){ addObj(site, "stairs", r.cx + 0.5, r.cy + 0.5); used.add(r.cx+","+r.cy); }
+    if(r.id === dg.bossId){     addObj(site, "stairs", r.cx + 0.5, r.cy + 0.5, Math.PI); used.add(r.cx+","+r.cy); }
+
+    const free = [];
+    for(let j=r.y;j<r.y+r.h;j++) for(let i=r.x;i<r.x+r.w;i++){
+      if(site.ground[j*dg.w + i] !== GT.STONE) continue;
+      if(used.has(i + "," + j)) continue;
+      free.push([i,j]);
+    }
+    free.sort(() => rng() - 0.5);
+    const kit = (ROLE_KIT[r.role] || ["barrel","crate"]).slice();
+    for(const c of r.contents){
+      if(c.type === "trésor")  kit.push("chest");
+      if(c.type === "monstres")kit.push("token", "token");
+      if(c.type === "piège")   kit.push("trap");
+      if(c.type === "boss")    kit.push("token");
+    }
+    if(poi.kind === "ruin") kit.push("rock", "bones");
+    for(const type of kit){
+      if(!free.length) break;
+      const [i,j] = free.pop();
+      used.add(i + "," + j);
+      addObj(site, type, i + 0.5, j + 0.5);
+    }
+    // Un tapis dans les grandes salles, ça pose le décor.
+    if(r.w >= 6 && r.h >= 5 && rng() < 0.4){
+      rect(site, r.x + ((r.w-3)>>1), r.y + ((r.h-2)>>1), 3, 2, GT.CARPET);
+    }
+  }
+  site.meta = { rooms: dg.rooms.length, doors: dg.doors.length };
+  return site;
+}
+
+/* Dispatcher : chaque type de lieu a son générateur. */
+function genSite(poi, worldSeed, index, worldBiomeKey, variant){
+  const seedStr = worldSeed + "|site|" + index + "|" + poi.name + "|v" + (variant || 0);
+  const rng = mulberry32(hashSeed(seedStr));
+  let site;
+  if(poi.kind === "capital" || poi.kind === "city" || poi.kind === "town" || poi.kind === "port")
+    site = genSettlement(poi, worldBiomeKey, rng);
+  else if(poi.kind === "camp") site = genCamp(poi, worldBiomeKey, rng);
+  else site = genInterior(poi, seedStr, rng);
+  site.name = poi.name; site.kind = poi.kind; site.seed = seedStr;
+  return site;
+}
+
+/* ── Rendu du plan ───────────────────────────────────────────── */
+function drawSite(site, cv, o){
+  const s = o.scale, pad = Math.round(s*0.6);
+  const W = site.w*s + pad*2, H = site.h*s + pad*2;
+  cv.width = W; cv.height = H;
+  cv.style.width = W + "px";
+  const g = cv.getContext("2d");
+  g.fillStyle = "#0b0d12"; g.fillRect(0,0,W,H);
+
+  const tileAt = (x,y) => (x<0||y<0||x>=site.w||y>=site.h) ? GT.VOID : site.ground[y*site.w + x];
+
+  // 1. Sols, avec une texture propre à chaque matière.
+  for(let y=0;y<site.h;y++) for(let x=0;x<site.w;x++){
+    const t = site.ground[y*site.w + x];
+    if(t === GT.VOID) continue;
+    const X = pad + x*s, Y = pad + y*s, def = TILE[t];
+    const n = hn(x, y, t);
+    g.fillStyle = shade(def.color, Math.round((n - 0.5) * 16));
+    g.fillRect(X, Y, s+0.6, s+0.6);
+
+    if(t === GT.GRASS || t === GT.GRASS_D){
+      g.strokeStyle = "rgba(38,66,28,.35)"; g.lineWidth = Math.max(0.6, s*0.035);
+      for(let k=0;k<2;k++){
+        const px2 = X + hn(x,y,k+4)*s, py2 = Y + hn(x,y,k+9)*s;
+        g.beginPath(); g.moveTo(px2, py2); g.lineTo(px2 + s*0.07, py2 - s*0.16); g.stroke();
+      }
+    } else if(t === GT.WOOD){
+      g.strokeStyle = "rgba(48,30,16,.5)"; g.lineWidth = Math.max(0.6, s*0.04);
+      g.beginPath(); g.moveTo(X, Y + s); g.lineTo(X + s, Y + s); g.stroke();
+      if((x + (y%3)) % 3 === 0){ g.beginPath(); g.moveTo(X + s, Y); g.lineTo(X + s, Y + s); g.stroke(); }
+    } else if(t === GT.STONE){
+      g.strokeStyle = "rgba(40,38,34,.42)"; g.lineWidth = Math.max(0.6, s*0.035);
+      g.strokeRect(X + 0.5, Y + 0.5, s - 1, s - 1);
+    } else if(t === GT.WATER){
+      g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = Math.max(0.7, s*0.05);
+      const wy = Y + s*(0.3 + hn(x,y,2)*0.4);
+      g.beginPath(); g.moveTo(X + s*0.18, wy); g.quadraticCurveTo(X + s*0.5, wy - s*0.12, X + s*0.82, wy); g.stroke();
+    } else if(t === GT.FARM){
+      g.strokeStyle = "rgba(58,44,20,.5)"; g.lineWidth = Math.max(0.6, s*0.05);
+      g.beginPath(); g.moveTo(X, Y + s*0.5); g.lineTo(X + s, Y + s*0.5); g.stroke();
+    } else if(t === GT.ROCK){
+      g.fillStyle = "rgba(30,26,22,.35)";
+      for(let k=0;k<3;k++) g.beginPath(), g.arc(X + hn(x,y,k)*s, Y + hn(y,x,k)*s, s*0.11, 0, Math.PI*2), g.fill();
+    }
+  }
+
+  // 2. Ombre portée des murs, vers le sud-est.
+  if(o.shadow){
+    g.fillStyle = "rgba(12,10,8,.34)";
+    for(let y=0;y<site.h;y++) for(let x=0;x<site.w;x++){
+      const t = site.ground[y*site.w + x];
+      if(t !== GT.WALL_W && t !== GT.WALL_S) continue;
+      g.fillRect(pad + x*s + s*0.16, pad + y*s + s*0.2, s, s);
+    }
+    for(let y=0;y<site.h;y++) for(let x=0;x<site.w;x++){
+      const t = site.ground[y*site.w + x];
+      if(t !== GT.WALL_W && t !== GT.WALL_S) continue;
+      g.fillStyle = TILE[t].color;
+      g.fillRect(pad + x*s, pad + y*s, s+0.6, s+0.6);
+    }
+    // Le relief du mur : une arête claire au nord-ouest.
+    g.fillStyle = "rgba(255,255,255,.10)";
+    for(let y=0;y<site.h;y++) for(let x=0;x<site.w;x++){
+      const t = site.ground[y*site.w + x];
+      if(t !== GT.WALL_W && t !== GT.WALL_S) continue;
+      if(!SOLID(tileAt(x, y-1))) g.fillRect(pad + x*s, pad + y*s, s, s*0.16);
+      if(!SOLID(tileAt(x-1, y))) g.fillRect(pad + x*s, pad + y*s, s*0.16, s);
+    }
+  }
+
+  // 3. Encre : on souligne les changements de matière marquants.
+  g.strokeStyle = INK; g.lineWidth = Math.max(1, s*0.075);
+  g.lineCap = "square";
+  g.beginPath();
+  for(let y=0;y<=site.h;y++) for(let x=0;x<=site.w;x++){
+    const a = tileAt(x,y), l = tileAt(x-1,y), u = tileAt(x,y-1);
+    const ga = TILE[a].group, gl = TILE[l].group, gu = TILE[u].group;
+    if(ga !== gl && (ga > 1 || gl > 1)){ g.moveTo(pad + x*s, pad + y*s); g.lineTo(pad + x*s, pad + (y+1)*s); }
+    if(ga !== gu && (ga > 1 || gu > 1)){ g.moveTo(pad + x*s, pad + y*s); g.lineTo(pad + (x+1)*s, pad + y*s); }
+  }
+  g.stroke();
+
+  // 4. Grille tactique
+  if(o.grid){
+    g.strokeStyle = "rgba(20,16,12,.18)"; g.lineWidth = 1;
+    g.beginPath();
+    for(let x=0;x<=site.w;x++){ g.moveTo(pad + x*s, pad); g.lineTo(pad + x*s, pad + site.h*s); }
+    for(let y=0;y<=site.h;y++){ g.moveTo(pad, pad + y*s); g.lineTo(pad + site.w*s, pad + y*s); }
+    g.stroke();
+  }
+
+  // 5. Objets
+  for(let k=0;k<site.objects.length;k++){
+    const ob = site.objects[k];
+    const def = OBJS[ob.type];
+    if(!def) continue;
+    const X = pad + ob.x*s, Y = pad + ob.y*s;
+    if(o.shadow && ob.type !== "rug" && ob.type !== "trap"){
+      g.fillStyle = "rgba(12,10,8,.22)";
+      g.beginPath(); g.ellipse(X + s*0.1, Y + s*0.12, s*0.34*(ob.sc||1), s*0.28*(ob.sc||1), 0, 0, Math.PI*2); g.fill();
+    }
+    g.save();
+    g.translate(X, Y); g.rotate(ob.r || 0); g.scale(ob.sc || 1, ob.sc || 1);
+    def.draw(g, s, ob);
+    g.restore();
+    if(o.selected === k){
+      g.strokeStyle = "#22c55e"; g.lineWidth = 2;
+      g.setLineDash([4,3]);
+      g.strokeRect(X - s*0.55, Y - s*0.55, s*1.1, s*1.1);
+      g.setLineDash([]);
+    }
+  }
+
+  // 6. Cartouche
+  g.font = "700 " + Math.max(10, Math.round(s*0.7)) + "px " + getComputedStyle(document.body).fontFamily;
+  g.textAlign = "left"; g.textBaseline = "top";
+  const label = site.name + "  ·  " + site.w + "×" + site.h + " cases";
+  g.lineWidth = 4; g.strokeStyle = "rgba(6,8,14,.85)";
+  g.strokeText(label, pad + 4, pad + 3);
+  g.fillStyle = "#f1e7d2"; g.fillText(label, pad + 4, pad + 3);
+}
+
+/* ══════════════════════════════════════════════════════════════
    Interface
    ══════════════════════════════════════════════════════════════ */
 const $ = id => document.getElementById(id);
@@ -1244,14 +2073,16 @@ function flash(btn, text){
 }
 
 /* ── onglets ── */
+const PANES = { world:["paneWorld","tabWorld"], site:["paneSite","tabSite"], dungeon:["paneDungeon","tabDungeon"] };
 function showTab(which){
-  const world = which === "world";
-  $("paneWorld").classList.toggle("hidden", !world);
-  $("paneDungeon").classList.toggle("hidden", world);
-  $("tabWorld").setAttribute("aria-selected", String(world));
-  $("tabDungeon").setAttribute("aria-selected", String(!world));
+  for(const key of Object.keys(PANES)){
+    const [pane, tab] = PANES[key];
+    $(pane).classList.toggle("hidden", key !== which);
+    $(tab).setAttribute("aria-selected", String(key === which));
+  }
 }
 $("tabWorld").onclick   = () => showTab("world");
+$("tabSite").onclick    = () => showTab("site");
 $("tabDungeon").onclick = () => showTab("dungeon");
 
 /* ── monde ── */
@@ -1305,6 +2136,10 @@ function buildWorld(){
 
   const q = new URLSearchParams({ seed: o.seed, type: o.type, size: o.width, sea: o.sea });
   history.replaceState(null, "", "#" + q.toString());
+
+  // Les plans locaux appartiennent à ce monde : on rafraîchit la liste et le plan ouvert.
+  fillPlaces();
+  if(world.pois.length) openSite(sitePoi >= 0 && sitePoi < world.pois.length ? sitePoi : 0);
 }
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -1403,14 +2238,298 @@ $("dJson").onclick = () => {
   download("donjon-" + dungeon.seed + ".json", new Blob([JSON.stringify(data)], { type:"application/json" }));
 };
 
+/* ── éditeur de lieu ───────────────────────────────────────── */
+let site = null, sitePoi = -1;
+let tool = "select", tile = GT.GRASS, objType = "tree", selected = -1;
+const undoStack = [], redoStack = [];
+
+const variants = {};        // un lieu peut être retiré au sort sans changer de monde
+function siteKey(){
+  return "rpgmap:site:" + (world ? world.seed : "?") + ":" + sitePoi + ":v" + (variants[sitePoi] || 0);
+}
+function snapshot(){
+  return { ground: Array.from(site.ground), objects: JSON.parse(JSON.stringify(site.objects)) };
+}
+function restore(sn){
+  site.ground = Uint8Array.from(sn.ground);
+  site.objects = JSON.parse(JSON.stringify(sn.objects));
+  selected = -1;
+}
+function commit(){                       // à appeler AVANT une modification
+  if(!site) return;
+  undoStack.push(snapshot());
+  if(undoStack.length > 40) undoStack.shift();
+  redoStack.length = 0;
+}
+function persist(){
+  if(!site) return;
+  try { localStorage.setItem(siteKey(), JSON.stringify(snapshot())); } catch(e){ /* quota : tant pis */ }
+}
+function siteRenderOpts(){
+  return { scale: parseInt($("sScale").value, 10), grid: $("sGrid").checked,
+           shadow: $("sShadow").checked, selected };
+}
+function redrawSite(){ if(site) drawSite(site, $("sCanvas"), siteRenderOpts()); }
+
+function openSite(index, forceNew){
+  if(!world || !world.pois[index]) return;
+  sitePoi = index;
+  const poi = world.pois[index];
+  const biomeKey = BIOME[world.biome[poi.y*world.w + poi.x]].key;
+  site = genSite(poi, world.seed, index, biomeKey, variants[index] || 0);
+  undoStack.length = 0; redoStack.length = 0; selected = -1;
+
+  if(!forceNew){                          // on reprend les retouches déjà faites ici
+    try {
+      const saved = localStorage.getItem(siteKey());
+      if(saved){
+        const sn = JSON.parse(saved);
+        if(sn.ground && sn.ground.length === site.w*site.h) restore(sn);
+      }
+    } catch(e){ /* JSON abîmé : on garde la version générée */ }
+  } else persist();
+
+  $("sPlace").value = String(index);
+  $("sInfo").textContent = KIND_LABEL[poi.kind] + " · " + site.w + "×" + site.h + " cases"
+    + (site.meta ? " · " + site.meta.rooms + " salles" : "")
+    + " · " + site.objects.length + " objets";
+  redrawSite();
+}
+
+function fillPlaces(){
+  if(!world) return;
+  $("sPlace").innerHTML = world.pois
+    .map((p, i) => '<option value="' + i + '">' + escapeHtml(p.name) + " — " + KIND_LABEL[p.kind] + "</option>")
+    .join("");
+  if(sitePoi >= 0 && sitePoi < world.pois.length) $("sPlace").value = String(sitePoi);
+}
+$("sPlace").onchange = e => openSite(parseInt(e.target.value, 10));
+// Régénérer : un autre tirage du même lieu. Annuler mes ajouts : le même plan, sans mes retouches.
+$("sRegen").onclick = () => {
+  if(sitePoi < 0) return;
+  localStorage.removeItem(siteKey());
+  variants[sitePoi] = (variants[sitePoi] || 0) + 1;
+  openSite(sitePoi, true);
+};
+$("sReset").onclick = () => {
+  if(sitePoi < 0) return;
+  localStorage.removeItem(siteKey());
+  openSite(sitePoi, true);
+};
+
+/* palettes */
+function buildPalettes(){
+  $("sTiles").innerHTML = TILE.map((t, i) =>
+    '<button data-tile="' + i + '" aria-pressed="' + (i === tile) + '">'
+    + '<span class="chip" style="background:' + t.color + '"></span>' + t.name + "</button>").join("");
+  for(const b of $("sTiles").children) b.onclick = () => {
+    tile = parseInt(b.dataset.tile, 10);
+    for(const o2 of $("sTiles").children) o2.setAttribute("aria-pressed", String(o2 === b));
+    if(tool !== "fill") setTool("paint");    // choisir une matière n'annule pas le pot de peinture
+  };
+
+  $("sObjs").innerHTML = OBJ_KEYS.map(k =>
+    '<button data-obj="' + k + '" aria-pressed="' + (k === objType) + '" title="' + OBJS[k].name + '">'
+    + '<canvas width="30" height="30"></canvas>' + OBJS[k].name + "</button>").join("");
+  for(const b of $("sObjs").children){
+    const cvp = b.querySelector("canvas"), gp = cvp.getContext("2d");
+    gp.translate(15, 15);
+    OBJS[b.dataset.obj].draw(gp, 26, { v: 1.2, sc:1, r:0 });
+    b.onclick = () => {
+      objType = b.dataset.obj;
+      for(const o2 of $("sObjs").children) o2.setAttribute("aria-pressed", String(o2 === b));
+      setTool("stamp");
+    };
+  }
+}
+function setTool(t){
+  tool = t;
+  for(const b of $("sTools").children) b.setAttribute("aria-pressed", String(b.dataset.tool === t));
+  $("sCanvas").style.cursor = t === "select" ? "grab" : "crosshair";
+}
+for(const b of $("sTools").children) b.onclick = () => setTool(b.dataset.tool);
+
+/* actions sur la carte */
+function cellFromEvent(e){
+  const cv = $("sCanvas"), r = cv.getBoundingClientRect();
+  const s = parseInt($("sScale").value, 10), pad = Math.round(s*0.6);
+  const fx = (e.clientX - r.left) * (cv.width / r.width)  - pad;
+  const fy = (e.clientY - r.top)  * (cv.height / r.height) - pad;
+  return { x: Math.floor(fx / s), y: Math.floor(fy / s), fx: fx / s, fy: fy / s };
+}
+function paintAt(cx, cy){
+  const b = parseInt($("sBrush").value, 10), rad = (b - 1) / 2;
+  for(let y = Math.ceil(cy - rad); y <= Math.floor(cy + rad); y++)
+    for(let x = Math.ceil(cx - rad); x <= Math.floor(cx + rad); x++){
+      if(x < 0 || y < 0 || x >= site.w || y >= site.h) continue;
+      site.ground[y*site.w + x] = tile;
+    }
+}
+function bucketFill(cx, cy){
+  const from = site.ground[cy*site.w + cx];
+  if(from === tile) return;
+  const stack = [cy*site.w + cx];
+  while(stack.length){
+    const i = stack.pop();
+    if(site.ground[i] !== from) continue;
+    site.ground[i] = tile;
+    const x = i % site.w, y = (i / site.w) | 0;
+    if(x > 0) stack.push(i-1);
+    if(x < site.w-1) stack.push(i+1);
+    if(y > 0) stack.push(i-site.w);
+    if(y < site.h-1) stack.push(i+site.w);
+  }
+}
+function objectAt(fx, fy){
+  for(let k=site.objects.length-1; k>=0; k--){
+    const ob = site.objects[k];
+    if(Math.abs(ob.x - fx) < 0.55 && Math.abs(ob.y - fy) < 0.55) return k;
+  }
+  return -1;
+}
+
+let painting = false, dragging = -1;
+$("sCanvas").addEventListener("pointerdown", e => {
+  if(!site) return;
+  const c = cellFromEvent(e);
+  if(c.x < 0 || c.y < 0 || c.x >= site.w || c.y >= site.h) return;
+  $("sCanvas").setPointerCapture(e.pointerId);
+
+  if(tool === "select"){
+    const k = objectAt(c.fx, c.fy);
+    selected = k;
+    if(k >= 0){ commit(); dragging = k; }
+    redrawSite(); return;
+  }
+  if(tool === "paint"){ commit(); painting = true; paintAt(c.fx - 0.5, c.fy - 0.5); redrawSite(); return; }
+  if(tool === "fill"){  commit(); bucketFill(c.x, c.y); redrawSite(); persist(); return; }
+  if(tool === "stamp"){ commit(); painting = true;
+    addObj(site, objType, c.x + 0.5, c.y + 0.5, 0); redrawSite(); return; }
+  if(tool === "erase"){ commit(); painting = true;
+    const k = objectAt(c.fx, c.fy);
+    if(k >= 0) site.objects.splice(k, 1);
+    else site.ground[c.y*site.w + c.x] = GT.GRASS;
+    selected = -1; redrawSite(); return;
+  }
+});
+$("sCanvas").addEventListener("pointermove", e => {
+  if(!site) return;
+  const c = cellFromEvent(e);
+  if(dragging >= 0){
+    site.objects[dragging].x = clamp(Math.round(c.fx - 0.5) + 0.5, 0.5, site.w - 0.5);
+    site.objects[dragging].y = clamp(Math.round(c.fy - 0.5) + 0.5, 0.5, site.h - 0.5);
+    redrawSite(); return;
+  }
+  if(!painting) return;
+  if(c.x < 0 || c.y < 0 || c.x >= site.w || c.y >= site.h) return;
+  if(tool === "paint") paintAt(c.fx - 0.5, c.fy - 0.5);
+  else if(tool === "erase"){
+    const k = objectAt(c.fx, c.fy);
+    if(k >= 0) site.objects.splice(k, 1); else site.ground[c.y*site.w + c.x] = GT.GRASS;
+  } else if(tool === "stamp"){
+    const last = site.objects[site.objects.length-1];
+    if(!last || Math.abs(last.x - (c.x+0.5)) >= 1 || Math.abs(last.y - (c.y+0.5)) >= 1)
+      addObj(site, objType, c.x + 0.5, c.y + 0.5, 0);
+  }
+  redrawSite();
+});
+addEventListener("pointerup", () => {
+  if(painting || dragging >= 0) persist();
+  painting = false; dragging = -1;
+});
+
+$("sUndo").onclick = () => {
+  if(!site || !undoStack.length) return;
+  redoStack.push(snapshot()); restore(undoStack.pop()); redrawSite(); persist();
+};
+$("sRedo").onclick = () => {
+  if(!site || !redoStack.length) return;
+  undoStack.push(snapshot()); restore(redoStack.pop()); redrawSite(); persist();
+};
+$("sBrush").oninput = e => { $("sBrushV").textContent = e.target.value; };
+$("sScale").oninput = e => { $("sScaleV").textContent = e.target.value + " px"; redrawSite(); };
+for(const id of ["sGrid","sShadow"]) $(id).onchange = redrawSite;
+
+$("sPng").onclick  = () => site && $("sCanvas").toBlob(b => download("plan-" + site.name + ".png", b), "image/png");
+$("sJson").onclick = () => {
+  if(!site) return;
+  const data = { name:site.name, kind:site.kind, seed:site.seed, width:site.w, height:site.h,
+                 legend: TILE.map(t => t.key), ground: chunkRows(site.ground, site.w),
+                 objects: site.objects.map(o => ({ type:o.type, x:o.x, y:o.y, r:+(o.r||0).toFixed(3), scale:o.sc||1 })) };
+  download("plan-" + site.name + ".json", new Blob([JSON.stringify(data)], { type:"application/json" }));
+};
+$("sImport").onclick = () => $("sFile").click();
+$("sFile").onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f || !site) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if(!d.ground || !d.width) throw new Error("format");
+      commit();
+      site.w = d.width; site.h = d.height;
+      site.ground = Uint8Array.from([].concat.apply([], d.ground));
+      site.objects = (d.objects || []).map(o => ({ type:o.type, x:o.x, y:o.y, r:o.r||0, sc:o.scale||1, v:1 }));
+      site.name = d.name || site.name;
+      redrawSite(); persist();
+    } catch(err){ $("sInfo").textContent = "Import impossible : " + err.message; }
+  };
+  reader.readAsText(f);
+  e.target.value = "";
+};
+
+/* clic sur la carte du monde → on ouvre le plan du lieu */
+function poiAtEvent(e){
+  if(!world) return -1;
+  const cv = $("wCanvas"), r = cv.getBoundingClientRect();
+  const { s, pad } = lastWorldView;
+  const x = ((e.clientX - r.left) * (cv.width / r.width)  - pad) / s;
+  const y = ((e.clientY - r.top)  * (cv.height / r.height) - pad) / s;
+  let best = -1, bd = 2.6;
+  world.pois.forEach((p, i) => {
+    const d = Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y);
+    if(d < bd){ bd = d; best = i; }
+  });
+  return best;
+}
+$("wCanvas").addEventListener("click", e => {
+  const i = poiAtEvent(e);
+  if(i < 0) return;
+  showTab("site");
+  openSite(i);
+});
+$("wCanvas").addEventListener("mousemove", e => {
+  const i = poiAtEvent(e);
+  $("wCanvas").style.cursor = i >= 0 ? "pointer" : "default";
+  $("wCanvas").title = i >= 0 ? world.pois[i].name + " — cliquer pour ouvrir le plan" : "";
+});
+
 /* ── raccourcis clavier ── */
 addEventListener("keydown", e => {
-  if(e.target.matches("input,select,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if(e.target.matches("input,select,textarea")) return;
+  const siteTab = !$("paneSite").classList.contains("hidden");
+
+  if((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")){ e.preventDefault(); $("sUndo").click(); return; }
+  if((e.ctrlKey || e.metaKey) && (e.key === "y" || e.key === "Y")){ e.preventDefault(); $("sRedo").click(); return; }
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+
+  if(siteTab && site){
+    if((e.key === "Delete" || e.key === "Backspace") && selected >= 0){
+      e.preventDefault(); commit(); site.objects.splice(selected, 1); selected = -1; redrawSite(); persist(); return;
+    }
+    if((e.key === "r" || e.key === "R") && selected >= 0){
+      commit(); site.objects[selected].r = (site.objects[selected].r || 0) + Math.PI/2; redrawSite(); persist(); return;
+    }
+    const shortcuts = { v:"select", b:"paint", f:"fill", o:"stamp", e:"erase" };
+    if(shortcuts[e.key]){ setTool(shortcuts[e.key]); return; }
+  }
+
   const worldTab = !$("paneWorld").classList.contains("hidden");
-  if(e.key === "g" || e.key === "G"){ worldTab ? buildWorld() : buildDungeon(); }
+  if(e.key === "g" || e.key === "G"){ worldTab ? buildWorld() : siteTab ? $("sRegen").click() : buildDungeon(); }
   if(e.key === "r" || e.key === "R"){
     if(worldTab){ $("wSeed").value = randomSeed(); buildWorld(); }
-    else        { $("dSeed").value = randomSeed(); buildDungeon(); }
+    else if(!siteTab){ $("dSeed").value = randomSeed(); buildDungeon(); }
   }
 });
 
@@ -1421,7 +2540,9 @@ addEventListener("keydown", e => {
   if(q.get("type")) $("wType").value = q.get("type");
   if(q.get("size")) $("wSize").value = q.get("size");
   if(q.get("sea")){ $("wSea").value = q.get("sea"); $("wSeaV").textContent = (+q.get("sea")).toFixed(2); }
-  buildWorld();
+  buildPalettes();
+  setTool("select");
+  buildWorld();          // génère aussi le plan du premier lieu
   buildDungeon();
 })();
 </script>

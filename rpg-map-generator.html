@@ -1,0 +1,1429 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Générateur de map RPG</title>
+<meta name="description" content="Générateur procédural de cartes RPG : monde (biomes, rivières, routes, villes) et donjons. Tout est déterministe à partir d'une graine." />
+<style>
+  :root{
+    --bg:#05070d; --panel:#0a0f1a; --panel-2:#0e1524; --line:#1c2942; --line-2:#2a3d5c;
+    --ink:#e6edf7; --dim:#8296b4; --faint:#4d5f7d;
+    --green:#22c55e; --cyan:#22d3ee; --violet:#a78bfa; --amber:#f59e0b;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); font-family:var(--mono);
+    font-size:14px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(1000px 560px at 50% -12%, rgba(34,197,94,.12), transparent 62%);
+  }
+  a{color:var(--cyan)}
+
+  header{padding:18px 16px 0; max-width:1500px; margin:0 auto}
+  h1{font-size:17px; letter-spacing:1.4px; margin:0; text-transform:uppercase}
+  .sub{color:var(--dim); font-size:12.5px; margin:4px 0 0}
+
+  .tabs{display:flex; gap:8px; margin:14px 0 0}
+  .tabs button{
+    font-family:var(--mono); font-size:11.5px; font-weight:700; letter-spacing:.9px; cursor:pointer;
+    padding:8px 16px; border-radius:9px 9px 0 0; color:var(--dim);
+    border:1px solid var(--line); border-bottom:none; background:var(--panel);
+  }
+  .tabs button[aria-selected="true"]{color:var(--ink); background:var(--panel-2); border-color:var(--line-2)}
+
+  main{max-width:1500px; margin:0 auto; padding:0 16px 32px}
+  .layout{display:grid; grid-template-columns:296px minmax(0,1fr); gap:14px; align-items:start}
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} }
+
+  .panel{border:1px solid var(--line-2); border-radius:0 12px 12px 12px; background:var(--panel-2); padding:14px}
+  .stage{border:1px solid var(--line-2); border-radius:12px; background:var(--panel); padding:12px; overflow:auto}
+  canvas{display:block; margin:0 auto; max-width:100%; height:auto; image-rendering:auto; border-radius:8px}
+
+  fieldset{border:1px solid var(--line); border-radius:10px; margin:0 0 12px; padding:10px 12px 12px}
+  legend{color:var(--dim); font-size:10.5px; letter-spacing:1.2px; text-transform:uppercase; padding:0 6px}
+  label{display:block; font-size:11.5px; color:var(--dim); letter-spacing:.6px; margin:10px 0 4px}
+  label:first-of-type{margin-top:2px}
+  .val{color:var(--ink); float:right; font-variant-numeric:tabular-nums}
+
+  input[type=text],select{
+    width:100%; font-family:var(--mono); font-size:13px; color:var(--ink);
+    background:var(--bg); border:1px solid var(--line-2); border-radius:8px; padding:7px 9px;
+  }
+  input[type=text]:focus,select:focus{outline:none; border-color:var(--green)}
+  input[type=range]{width:100%; accent-color:var(--green); margin:2px 0 0}
+  .check{display:flex; align-items:center; gap:8px; color:var(--dim); font-size:12px; margin:6px 0 0}
+  .check input{accent-color:var(--green)}
+
+  .row{display:flex; gap:8px}
+  .row>*{flex:1; min-width:0}
+
+  button.act{
+    font-family:var(--mono); font-size:11.5px; font-weight:700; letter-spacing:.9px; cursor:pointer;
+    width:100%; padding:9px 12px; border-radius:9px; color:var(--ink);
+    border:1px solid var(--line-2); background:var(--panel);
+  }
+  button.act:hover{border-color:var(--green); background:rgba(34,197,94,.10)}
+  button.primary{border-color:rgba(34,197,94,.55); background:rgba(34,197,94,.16)}
+  button.primary:hover{background:rgba(34,197,94,.26)}
+  button.act.done{background:var(--green); color:#04070c; border-color:var(--green)}
+
+  .hint{color:var(--faint); font-size:11px; margin:10px 0 0}
+  .stat{color:var(--dim); font-size:11.5px; margin:8px 0 0; display:flex; justify-content:space-between; gap:10px}
+  .stat b{color:var(--ink); font-weight:600}
+
+  .legend{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:4px 10px; margin:10px 0 0}
+  .legend div{display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--dim)}
+  .sw{width:11px; height:11px; border-radius:3px; border:1px solid rgba(0,0,0,.45); flex:none}
+
+  .toc{margin:10px 0 0; max-height:230px; overflow:auto; border-top:1px solid var(--line); padding-top:8px}
+  .toc div{font-size:11.5px; color:var(--dim); display:flex; justify-content:space-between; gap:8px; padding:1px 0}
+  .toc b{color:var(--ink); font-weight:600}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Générateur de map RPG</h1>
+  <p class="sub">Mondes et donjons procéduraux, déterministes : même graine = même carte. Tout tourne en local, aucune dépendance.</p>
+  <div class="tabs" role="tablist">
+    <button id="tabWorld"   role="tab" aria-selected="true"  aria-controls="paneWorld">Monde</button>
+    <button id="tabDungeon" role="tab" aria-selected="false" aria-controls="paneDungeon">Donjon</button>
+  </div>
+</header>
+
+<main>
+  <!-- ───────────────────────── MONDE ───────────────────────── -->
+  <section id="paneWorld" class="layout" role="tabpanel">
+    <div class="panel">
+      <fieldset>
+        <legend>Graine</legend>
+        <input type="text" id="wSeed" value="avalon" spellcheck="false" />
+        <div class="row" style="margin-top:8px">
+          <button class="act primary" id="wGen">Générer</button>
+          <button class="act" id="wRand">Aléatoire</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Monde</legend>
+        <label for="wType">Type de terre</label>
+        <select id="wType">
+          <option value="continent" selected>Continent</option>
+          <option value="island">Île</option>
+          <option value="archipelago">Archipel</option>
+          <option value="pangaea">Pangée</option>
+          <option value="inland">Mer intérieure</option>
+        </select>
+
+        <label for="wSize">Taille <span class="val" id="wSizeV">160 × 104</span></label>
+        <select id="wSize">
+          <option value="120">Petite (120 × 78)</option>
+          <option value="160" selected>Moyenne (160 × 104)</option>
+          <option value="220">Grande (220 × 143)</option>
+          <option value="300">Épique (300 × 195)</option>
+        </select>
+
+        <label for="wSea">Niveau de la mer <span class="val" id="wSeaV">0.42</span></label>
+        <input type="range" id="wSea" min="0.25" max="0.62" step="0.01" value="0.42" />
+
+        <label for="wRough">Relief <span class="val" id="wRoughV">0.50</span></label>
+        <input type="range" id="wRough" min="0" max="1" step="0.02" value="0.5" />
+
+        <label for="wRivers">Rivières <span class="val" id="wRiversV">18</span></label>
+        <input type="range" id="wRivers" min="0" max="60" step="1" value="18" />
+
+        <label for="wTowns">Colonies <span class="val" id="wTownsV">14</span></label>
+        <input type="range" id="wTowns" min="0" max="40" step="1" value="14" />
+
+        <label for="wSites">Sites (donjons, ruines…) <span class="val" id="wSitesV">12</span></label>
+        <input type="range" id="wSites" min="0" max="40" step="1" value="12" />
+      </fieldset>
+
+      <fieldset>
+        <legend>Rendu</legend>
+        <label for="wScale">Zoom <span class="val" id="wScaleV">6 px</span></label>
+        <input type="range" id="wScale" min="3" max="12" step="1" value="6" />
+        <div class="check"><input type="checkbox" id="wShade" checked /><label for="wShade" style="margin:0">Ombrage du relief</label></div>
+        <div class="check"><input type="checkbox" id="wRoads" checked /><label for="wRoads" style="margin:0">Routes</label></div>
+        <div class="check"><input type="checkbox" id="wIcons" checked /><label for="wIcons" style="margin:0">Icônes</label></div>
+        <div class="check"><input type="checkbox" id="wLabels" checked /><label for="wLabels" style="margin:0">Noms</label></div>
+        <div class="check"><input type="checkbox" id="wGrid" /><label for="wGrid" style="margin:0">Grille hexadécamétrique</label></div>
+        <div class="check"><input type="checkbox" id="wParch" checked /><label for="wParch" style="margin:0">Cadre parchemin</label></div>
+      </fieldset>
+
+      <div class="row">
+        <button class="act" id="wPng">Export PNG</button>
+        <button class="act" id="wJson">Export JSON</button>
+      </div>
+      <button class="act" id="wLink" style="margin-top:8px">Copier le lien</button>
+
+      <div class="stat"><span>Terres émergées</span><b id="wStatLand">—</b></div>
+      <div class="stat"><span>Cellules</span><b id="wStatCells">—</b></div>
+      <div class="stat"><span>Généré en</span><b id="wStatMs">—</b></div>
+
+      <div class="legend" id="wLegend"></div>
+      <div class="toc" id="wToc"></div>
+      <p class="hint">Raccourci : <b>G</b> pour regénérer, <b>R</b> pour une graine au hasard.</p>
+    </div>
+
+    <div class="stage"><canvas id="wCanvas"></canvas></div>
+  </section>
+
+  <!-- ───────────────────────── DONJON ───────────────────────── -->
+  <section id="paneDungeon" class="layout hidden" role="tabpanel">
+    <div class="panel">
+      <fieldset>
+        <legend>Graine</legend>
+        <input type="text" id="dSeed" value="crypte" spellcheck="false" />
+        <div class="row" style="margin-top:8px">
+          <button class="act primary" id="dGen">Générer</button>
+          <button class="act" id="dRand">Aléatoire</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Plan</legend>
+        <label for="dTheme">Thème</label>
+        <select id="dTheme">
+          <option value="crypt" selected>Crypte</option>
+          <option value="cave">Caverne</option>
+          <option value="keep">Donjon-forteresse</option>
+          <option value="sewer">Égouts</option>
+        </select>
+
+        <label for="dSize">Taille <span class="val" id="dSizeV">64 × 44</span></label>
+        <select id="dSize">
+          <option value="48">Petit (48 × 33)</option>
+          <option value="64" selected>Moyen (64 × 44)</option>
+          <option value="84">Grand (84 × 58)</option>
+          <option value="110">Immense (110 × 76)</option>
+        </select>
+
+        <label for="dRooms">Densité de salles <span class="val" id="dRoomsV">0.60</span></label>
+        <input type="range" id="dRooms" min="0.2" max="1" step="0.05" value="0.6" />
+
+        <label for="dLoops">Boucles <span class="val" id="dLoopsV">0.25</span></label>
+        <input type="range" id="dLoops" min="0" max="1" step="0.05" value="0.25" />
+
+        <label for="dLoot">Contenu <span class="val" id="dLootV">0.50</span></label>
+        <input type="range" id="dLoot" min="0" max="1" step="0.05" value="0.5" />
+      </fieldset>
+
+      <fieldset>
+        <legend>Rendu</legend>
+        <label for="dScale">Zoom <span class="val" id="dScaleV">16 px</span></label>
+        <input type="range" id="dScale" min="8" max="26" step="1" value="16" />
+        <div class="check"><input type="checkbox" id="dGrid" checked /><label for="dGrid" style="margin:0">Grille</label></div>
+        <div class="check"><input type="checkbox" id="dNums" checked /><label for="dNums" style="margin:0">Numéros de salle</label></div>
+        <div class="check"><input type="checkbox" id="dIcons" checked /><label for="dIcons" style="margin:0">Mobilier &amp; rencontres</label></div>
+      </fieldset>
+
+      <div class="row">
+        <button class="act" id="dPng">Export PNG</button>
+        <button class="act" id="dJson">Export JSON</button>
+      </div>
+
+      <div class="stat"><span>Salles</span><b id="dStatRooms">—</b></div>
+      <div class="stat"><span>Portes</span><b id="dStatDoors">—</b></div>
+      <div class="stat"><span>Généré en</span><b id="dStatMs">—</b></div>
+
+      <div class="toc" id="dToc"></div>
+      <p class="hint">La clé d'entrée et la salle du boss sont toujours aux deux extrémités du plan.</p>
+    </div>
+
+    <div class="stage"><canvas id="dCanvas"></canvas></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ══════════════════════════════════════════════════════════════
+   Aléatoire déterministe
+   ══════════════════════════════════════════════════════════════ */
+function hashSeed(str){
+  let h = 2166136261 >>> 0;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const randInt = (r,a,b) => a + Math.floor(r()*(b-a+1));
+const pick    = (r,arr) => arr[Math.floor(r()*arr.length)];
+const clamp   = (v,a,b) => v<a?a:(v>b?b:v);
+const lerp    = (a,b,t) => a + (b-a)*t;
+
+/* Bruit de valeur + fBm — suffisant, et sans dépendance. */
+function makeNoise(rng){
+  const size = 256, mask = size-1;
+  const grad = new Float32Array(size*size);
+  for(let i=0;i<grad.length;i++) grad[i] = rng();
+  const at = (x,y) => grad[((y & mask) * size) + (x & mask)];
+  const smooth = t => t*t*(3-2*t);
+  return function(x, y){
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = smooth(x - x0), fy = smooth(y - y0);
+    const a = at(x0, y0),   b = at(x0+1, y0);
+    const c = at(x0, y0+1), d = at(x0+1, y0+1);
+    return lerp(lerp(a,b,fx), lerp(c,d,fx), fy);
+  };
+}
+function fbm(noise, x, y, octaves, lacunarity, gain){
+  let amp = 1, freq = 1, sum = 0, norm = 0;
+  for(let o=0;o<octaves;o++){
+    sum  += amp * noise(x*freq, y*freq);
+    norm += amp;
+    amp  *= gain; freq *= lacunarity;
+  }
+  return sum / norm;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Noms
+   ══════════════════════════════════════════════════════════════ */
+const NAME = {
+  start: ["Bel","Cor","Dun","El","Fen","Gar","Hal","Ith","Kel","Lor","Mor","Nar","Orn","Pyr","Quen","Rav","Sil","Thal","Ul","Vor","Wyn","Yr","Zan","Bran","Cael","Drav","Esk","Grim"],
+  mid:   ["a","e","i","o","u","ae","ia","ou","au","ei"],
+  end:   ["dor","mar","wick","fell","gard","holm","ford","stead","reach","vale","crest","moor","burn","hollow","rock","spire","gate","haven","mere","thorn","dale","keep"]
+};
+function fantasyName(r, allowPrefix){
+  let n = pick(r, NAME.start) + pick(r, NAME.mid) + pick(r, NAME.end);
+  n = n[0].toUpperCase() + n.slice(1);
+  if(allowPrefix !== false && r() < 0.16) n = pick(r, ["Haut-","Val-","Fort-","Vieux-","Mont-"]) + n;
+  return n;
+}
+function siteName(r, kind){
+  const pre = {
+    dungeon: ["Crypte de","Caveau de","Gouffre de","Labyrinthe de","Catacombes de"],
+    ruin:    ["Ruines de","Vestiges de","Cité morte de","Colonnes de"],
+    cave:    ["Grotte de","Antre de","Caverne de"],
+    tower:   ["Tour de","Vigie de","Obélisque de"],
+    shrine:  ["Sanctuaire de","Autel de","Bosquet de"],
+    camp:    ["Camp de","Bivouac de","Repaire de"],
+    port:    ["Port de","Quai de","Mouillage de"]
+  }[kind] || ["Lieu-dit"];
+  return pick(r, pre) + " " + fantasyName(r);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Biomes
+   ══════════════════════════════════════════════════════════════ */
+const B = {
+  DEEP:0, OCEAN:1, SHALLOW:2, LAKE:3, RIVER:4, BEACH:5, MARSH:6, GRASS:7,
+  SAVANNA:8, FOREST:9, JUNGLE:10, TAIGA:11, DESERT:12, TUNDRA:13, ROCK:14,
+  MOUNTAIN:15, SNOW:16
+};
+const BIOME = [
+  { key:"DEEP",     name:"Océan profond", color:[12,30,62]   },
+  { key:"OCEAN",    name:"Océan",         color:[19,48,92]   },
+  { key:"SHALLOW",  name:"Haut-fond",     color:[36,84,132]  },
+  { key:"LAKE",     name:"Lac",           color:[42,102,150] },
+  { key:"RIVER",    name:"Rivière",       color:[52,120,168] },
+  { key:"BEACH",    name:"Plage",         color:[203,186,131]},
+  { key:"MARSH",    name:"Marais",        color:[80,102,74]  },
+  { key:"GRASS",    name:"Prairie",       color:[104,140,74] },
+  { key:"SAVANNA",  name:"Savane",        color:[152,158,86] },
+  { key:"FOREST",   name:"Forêt",         color:[62,106,62]  },
+  { key:"JUNGLE",   name:"Jungle",        color:[44,102,58]  },
+  { key:"TAIGA",    name:"Taïga",         color:[62,96,84]   },
+  { key:"DESERT",   name:"Désert",        color:[204,182,124]},
+  { key:"TUNDRA",   name:"Toundra",       color:[142,148,132]},
+  { key:"ROCK",     name:"Rocaille",      color:[124,118,110]},
+  { key:"MOUNTAIN", name:"Montagne",      color:[100,94,90]  },
+  { key:"SNOW",     name:"Neiges",        color:[230,233,238]}
+];
+const isWater = b => b <= B.RIVER;
+
+function classify(elev, moist, temp){
+  if(elev > 0.86) return B.SNOW;
+  if(elev > 0.74) return temp < 0.32 ? B.SNOW : B.MOUNTAIN;
+  if(elev > 0.62) return B.ROCK;
+  if(temp < 0.18) return B.SNOW;
+  if(temp < 0.30) return moist > 0.45 ? B.TAIGA : B.TUNDRA;
+  if(temp > 0.74){
+    if(moist < 0.26) return B.DESERT;
+    if(moist < 0.48) return B.SAVANNA;
+    return B.JUNGLE;
+  }
+  if(moist < 0.22) return B.DESERT;
+  if(moist < 0.40) return B.GRASS;
+  if(moist < 0.72) return B.FOREST;
+  return elev < 0.10 ? B.MARSH : B.FOREST;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Génération du monde
+   ══════════════════════════════════════════════════════════════ */
+function generateWorld(opt){
+  const t0 = performance.now();
+  const w = opt.width, h = Math.round(opt.width * 0.65);
+  const n = w*h;
+  const rng = mulberry32(hashSeed(opt.seed));
+  const nH = makeNoise(rng), nM = makeNoise(rng), nT = makeNoise(rng), nW = makeNoise(rng);
+
+  const height = new Float32Array(n);
+  const moist  = new Float32Array(n);
+  const temp   = new Float32Array(n);
+  const biome  = new Uint8Array(n);
+  const sea    = opt.sea;
+  const scale  = 3.2 / Math.max(w, 1) * 100 / 100 * (w/160) * (2.4/ (w/160)); // ≈ constante visuelle
+  const freq   = 3.4 / w * 160 / 160;
+
+  // Masque de continent : dépend du type de monde demandé.
+  function mask(x, y){
+    const nx = x / w, ny = y / h;
+    const dx = (nx - 0.5) * 2, dy = (ny - 0.5) * 2;
+    const d  = Math.sqrt(dx*dx + dy*dy) / Math.SQRT2;      // 0 au centre, 1 aux coins
+    const edge = Math.max(Math.abs(dx), Math.abs(dy));
+    switch(opt.type){
+      case "island":      return clamp(1.18 - Math.pow(d, 1.5)*1.75, 0, 1);
+      case "archipelago": return clamp(0.92 - Math.pow(edge, 3)*0.9, 0, 1) * 0.78;
+      case "pangaea":     return clamp(1.30 - Math.pow(edge, 4)*1.5, 0, 1);
+      case "inland":      return clamp(1.24 - Math.pow(edge, 5)*1.6, 0, 1)
+                               * clamp(0.42 + Math.pow(d, 1.1)*1.05, 0, 1.25);
+      default:            return clamp(1.14 - Math.pow(d, 2.1)*1.35, 0, 1); // continent
+    }
+  }
+
+  const rough = 0.42 + opt.rough * 0.30;   // gain fBm
+  const oct   = 6;
+
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      const i = y*w + x;
+      const fx = x * freq * 2.6, fy = y * freq * 2.6;
+
+      let e = fbm(nH, fx, fy, oct, 2.0, rough);
+      // Un peu de crêtes pour éviter les collines molles.
+      const ridge = 1 - Math.abs(fbm(nW, fx*0.9 + 40, fy*0.9 + 17, 4, 2.1, 0.5) * 2 - 1);
+      e = e * 0.74 + ridge * 0.26;
+      e = clamp(e * mask(x, y), 0, 1);
+      if(opt.type === "archipelago") e = clamp(e * 1.22 - 0.06, 0, 1);
+      height[i] = e;
+
+      const lat = Math.abs(y / (h-1) - 0.5) * 2;                       // 0 équateur → 1 pôles
+      temp[i]  = clamp(1 - Math.pow(lat, 1.25) * 1.08
+                        + (fbm(nT, fx*0.55 + 91, fy*0.55 + 63, 3, 2, 0.5) - 0.5) * 0.22, 0, 1);
+      moist[i] = clamp(fbm(nM, fx*0.8 + 130, fy*0.8 + 210, 5, 2, 0.52) * 1.12 - 0.04, 0, 1);
+    }
+  }
+
+  // Océan / lacs : un plan d'eau qui touche le bord est une mer, sinon un lac.
+  const water = new Uint8Array(n);
+  for(let i=0;i<n;i++) if(height[i] < sea) water[i] = 1;
+
+  const ocean = new Uint8Array(n);
+  const stack = [];
+  for(let x=0;x<w;x++){ stack.push(x); stack.push((h-1)*w + x); }
+  for(let y=0;y<h;y++){ stack.push(y*w); stack.push(y*w + w-1); }
+  while(stack.length){
+    const i = stack.pop();
+    if(!water[i] || ocean[i]) continue;
+    ocean[i] = 1;
+    const x = i % w, y = (i / w) | 0;
+    if(x > 0)   stack.push(i-1);
+    if(x < w-1) stack.push(i+1);
+    if(y > 0)   stack.push(i-w);
+    if(y < h-1) stack.push(i+w);
+  }
+
+  // Distance à la côte (BFS multi-source) — sert au relief côtier et aux ports.
+  const distCoast = new Int32Array(n).fill(-1);
+  let frontier = [];
+  for(let i=0;i<n;i++){
+    if(water[i]) continue;
+    const x = i % w, y = (i / w) | 0;
+    if((x>0 && water[i-1]) || (x<w-1 && water[i+1]) || (y>0 && water[i-w]) || (y<h-1 && water[i+w])){
+      distCoast[i] = 0; frontier.push(i);
+    }
+  }
+  let d = 0;
+  while(frontier.length){
+    const next = [];
+    for(const i of frontier){
+      const x = i % w, y = (i / w) | 0;
+      const nb = [];
+      if(x>0) nb.push(i-1); if(x<w-1) nb.push(i+1);
+      if(y>0) nb.push(i-w); if(y<h-1) nb.push(i+w);
+      for(const j of nb) if(!water[j] && distCoast[j] < 0){ distCoast[j] = d+1; next.push(j); }
+    }
+    frontier = next; d++;
+  }
+
+  // Rivières : on descend depuis les hauteurs jusqu'à l'eau.
+  const river = new Uint8Array(n);
+  const riverPaths = [];
+  const candidates = [];
+  for(let i=0;i<n;i++) if(!water[i] && height[i] > sea + (1-sea)*0.45) candidates.push(i);
+  for(let attempt=0; attempt < opt.rivers*6 && riverPaths.length < opt.rivers && candidates.length; attempt++){
+    let cur = candidates[Math.floor(rng()*candidates.length)];
+    const path = [];
+    const seen = new Set();
+    let reachedSea = false;
+    for(let step=0; step<w*3; step++){
+      if(seen.has(cur)) break;
+      seen.add(cur);
+      path.push(cur);
+      if(water[cur]){ reachedSea = true; break; }
+      const x = cur % w, y = (cur / w) | 0;
+      // Le voisin le plus bas, même s'il remonte : le cours d'eau perce les
+      // cuvettes au lieu d'y former une flaque d'une seule cellule.
+      let best = -1, bestH = Infinity;
+      for(let oy=-1; oy<=1; oy++) for(let ox=-1; ox<=1; ox++){
+        if(!ox && !oy) continue;
+        const nx2 = x+ox, ny2 = y+oy;
+        if(nx2<0||ny2<0||nx2>=w||ny2>=h) continue;
+        const j = ny2*w + nx2;
+        if(seen.has(j)) continue;
+        const hj = height[j] - (river[j] ? 0.03 : 0);   // les rivières se rejoignent
+        if(hj < bestH){ bestH = hj; best = j; }
+      }
+      if(best < 0) break;
+      cur = best;
+    }
+    if(reachedSea && path.length > 4){
+      for(const i of path) if(!water[i]) river[i] = 1;
+      riverPaths.push(path);
+    }
+  }
+
+  // Classification finale
+  const seaSpan = Math.max(1e-6, 1 - sea);
+  let land = 0;
+  for(let i=0;i<n;i++){
+    if(water[i]){
+      if(!ocean[i]){ biome[i] = B.LAKE; continue; }
+      const depth = (sea - height[i]) / Math.max(1e-6, sea);
+      biome[i] = depth > 0.55 ? B.DEEP : (depth > 0.18 ? B.OCEAN : B.SHALLOW);
+      continue;
+    }
+    land++;
+    if(river[i]){ biome[i] = B.RIVER; continue; }
+    const elev = (height[i] - sea) / seaSpan;
+    let m = moist[i];
+    if(distCoast[i] >= 0 && distCoast[i] < 4) m = clamp(m + 0.10, 0, 1);
+    const t = clamp(temp[i] - elev * 0.42, 0, 1);
+    // Un liseré de plage continu le long des côtes marines, basses et tempérées.
+    const x = i % w, y = (i / w) | 0;
+    const bySea = (x>0 && ocean[i-1]) || (x<w-1 && ocean[i+1])
+               || (y>0 && ocean[i-w]) || (y<h-1 && ocean[i+w]);
+    biome[i] = (bySea && elev < 0.14 && t > 0.30) ? B.BEACH : classify(elev, m, t);
+  }
+
+  /* ── Sites & colonies ─────────────────────────────────────── */
+  const pois = [];
+  const taken = new Uint8Array(n);
+  const nameRng = mulberry32(hashSeed(opt.seed + "|names"));
+
+  // Deux lieux homonymes sur la même carte, ça ressemble à un bug : on tire à nouveau.
+  const usedNames = new Set();
+  function unique(fn){
+    for(let k=0;k<24;k++){
+      const name = fn();
+      if(!usedNames.has(name)){ usedNames.add(name); return name; }
+    }
+    const name = fn() + " " + ["II","III","IV","V","VI"][usedNames.size % 5];
+    usedNames.add(name); return name;
+  }
+
+  function claim(i, radius){
+    const x = i % w, y = (i / w) | 0;
+    for(let oy=-radius; oy<=radius; oy++) for(let ox=-radius; ox<=radius; ox++){
+      const nx2 = x+ox, ny2 = y+oy;
+      if(nx2<0||ny2<0||nx2>=w||ny2>=h) continue;
+      taken[ny2*w + nx2] = 1;
+    }
+  }
+  function nearby(i, pred, radius){
+    const x = i % w, y = (i / w) | 0;
+    for(let oy=-radius; oy<=radius; oy++) for(let ox=-radius; ox<=radius; ox++){
+      const nx2 = x+ox, ny2 = y+oy;
+      if(nx2<0||ny2<0||nx2>=w||ny2>=h) continue;
+      if(pred(ny2*w + nx2)) return true;
+    }
+    return false;
+  }
+
+  // Score d'habitabilité : plaine tempérée, près de l'eau douce ou de la mer.
+  const habitable = [];
+  for(let i=0;i<n;i++){
+    if(water[i] || river[i]) continue;
+    const b = biome[i];
+    if(b === B.SNOW || b === B.MOUNTAIN || b === B.ROCK) continue;
+    let s = 0;
+    if(b === B.GRASS)   s += 3;
+    if(b === B.FOREST)  s += 2;
+    if(b === B.SAVANNA || b === B.BEACH) s += 1.5;
+    if(b === B.MARSH || b === B.DESERT || b === B.TUNDRA) s -= 1;
+    if(nearby(i, j => river[j] || biome[j] === B.LAKE, 2)) s += 3;
+    if(distCoast[i] === 0) s += 2;
+    if(nearby(i, j => biome[j] === B.MOUNTAIN || biome[j] === B.ROCK, 3)) s += 0.6; // mines
+    s += rng() * 1.6;
+    if(s > 2) habitable.push({ i, s });
+  }
+  habitable.sort((a,b2) => b2.s - a.s);
+
+  const minGap = Math.max(3, Math.round(w / 34));
+  let placed = 0;
+  for(const c of habitable){
+    if(placed >= opt.towns) break;
+    if(taken[c.i]) continue;
+    const x = c.i % w, y = (c.i / w) | 0;
+    const coastal = distCoast[c.i] === 0;
+    const kind = placed === 0 ? "capital" : (placed < 3 ? "city" : (coastal && rng() < 0.5 ? "port" : "town"));
+    pois.push({
+      x, y, kind,
+      name: unique(() => kind === "port" ? "Port-" + fantasyName(nameRng, false) : fantasyName(nameRng)),
+      pop: Math.round((kind === "capital" ? 24000 : kind === "city" ? 9000 : 1200)
+                      * (0.6 + nameRng() * 0.9))
+    });
+    claim(c.i, minGap); placed++;
+  }
+
+  // Sites d'aventure : plutôt loin des villes, dans les reliefs et les bois.
+  const sitePool = [];
+  for(let i=0;i<n;i++){
+    if(water[i] || taken[i]) continue;
+    const b = biome[i];
+    let kind = null;
+    if(b === B.MOUNTAIN || b === B.ROCK) kind = rng() < 0.55 ? "cave" : "dungeon";
+    else if(b === B.SNOW)   kind = "tower";
+    else if(b === B.FOREST || b === B.JUNGLE) kind = rng() < 0.5 ? "ruin" : "shrine";
+    else if(b === B.DESERT) kind = rng() < 0.5 ? "ruin" : "dungeon";
+    else if(b === B.MARSH)  kind = "camp";
+    else if(rng() < 0.10)   kind = pick(rng, ["ruin","shrine","camp","tower"]);
+    if(kind) sitePool.push({ i, kind, r: rng() });
+  }
+  sitePool.sort((a,b2) => a.r - b2.r);
+  let sites = 0;
+  for(const c of sitePool){
+    if(sites >= opt.sites) break;
+    if(taken[c.i]) continue;
+    pois.push({
+      x: c.i % w, y: (c.i / w) | 0, kind: c.kind,
+      name: unique(() => siteName(nameRng, c.kind)),
+      level: randInt(nameRng, 1, 12)
+    });
+    claim(c.i, Math.max(2, minGap - 2)); sites++;
+  }
+
+  /* ── Routes : arbre couvrant minimal + A* pondéré par le terrain ── */
+  const roads = [];
+  const settlements = pois.filter(p => p.kind !== "cave" && p.kind !== "dungeon" && p.kind !== "shrine" && p.kind !== "camp");
+  if(settlements.length > 1){
+    const cost = new Float32Array(n);
+    for(let i=0;i<n;i++){
+      const b = biome[i];
+      if(b === B.DEEP || b === B.OCEAN) cost[i] = 900;
+      else if(b === B.SHALLOW || b === B.LAKE) cost[i] = 120;
+      else if(b === B.RIVER) cost[i] = 24;            // gué / pont
+      else if(b === B.MOUNTAIN) cost[i] = 26;
+      else if(b === B.SNOW) cost[i] = 30;
+      else if(b === B.ROCK) cost[i] = 11;
+      else if(b === B.JUNGLE || b === B.MARSH) cost[i] = 9;
+      else if(b === B.FOREST || b === B.TAIGA) cost[i] = 5;
+      else cost[i] = 2.6;
+    }
+    const inTree = new Array(settlements.length).fill(false);
+    inTree[0] = true;
+    for(let added=1; added<settlements.length; added++){
+      let ba = -1, bb = -1, bd = Infinity;
+      for(let a=0;a<settlements.length;a++){
+        if(!inTree[a]) continue;
+        for(let b2=0;b2<settlements.length;b2++){
+          if(inTree[b2]) continue;
+          const dx = settlements[a].x - settlements[b2].x, dy = settlements[a].y - settlements[b2].y;
+          const dd = dx*dx + dy*dy;
+          if(dd < bd){ bd = dd; ba = a; bb = b2; }
+        }
+      }
+      if(bb < 0) break;
+      inTree[bb] = true;
+      const path = astar(settlements[ba], settlements[bb], w, h, cost);
+      if(path){
+        roads.push(path);
+        for(const i of path) cost[i] = Math.min(cost[i], 1.2);   // les routes se mutualisent
+      }
+    }
+  }
+
+  return {
+    seed: opt.seed, type: opt.type, w, h, sea,
+    height, moist, temp, biome, river, water, distCoast,
+    pois, roads, riverPaths,
+    landRatio: land / n,
+    ms: performance.now() - t0
+  };
+}
+
+/* A* 4-directions sur grille pondérée, avec tas binaire. */
+function astar(a, b, w, h, cost){
+  const n = w*h;
+  const start = a.y*w + a.x, goal = b.y*w + b.x;
+  const g = new Float32Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const closed = new Uint8Array(n);
+  const heap = [], hv = [];
+  const push = (i, f) => {
+    heap.push(i); hv.push(f);
+    let c = heap.length - 1;
+    while(c > 0){
+      const p = (c-1) >> 1;
+      if(hv[p] <= hv[c]) break;
+      [heap[p],heap[c]] = [heap[c],heap[p]];
+      [hv[p],hv[c]]     = [hv[c],hv[p]];
+      c = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const li = heap.pop(), lv = hv.pop();
+    if(heap.length){
+      heap[0] = li; hv[0] = lv;
+      let p = 0;
+      for(;;){
+        const l = p*2+1, r = l+1;
+        let s = p;
+        if(l < heap.length && hv[l] < hv[s]) s = l;
+        if(r < heap.length && hv[r] < hv[s]) s = r;
+        if(s === p) break;
+        [heap[p],heap[s]] = [heap[s],heap[p]];
+        [hv[p],hv[s]]     = [hv[s],hv[p]];
+        p = s;
+      }
+    }
+    return top;
+  };
+  const heur = i => (Math.abs((i%w) - b.x) + Math.abs(((i/w)|0) - b.y)) * 2.4;
+
+  g[start] = 0; push(start, heur(start));
+  let guard = n * 6;
+  while(heap.length && guard-- > 0){
+    const cur = pop();
+    if(cur === goal) break;
+    if(closed[cur]) continue;
+    closed[cur] = 1;
+    const x = cur % w, y = (cur / w) | 0;
+    const nb = [];
+    if(x>0) nb.push(cur-1); if(x<w-1) nb.push(cur+1);
+    if(y>0) nb.push(cur-w); if(y<h-1) nb.push(cur+w);
+    for(const j of nb){
+      if(closed[j]) continue;
+      const ng = g[cur] + cost[j];
+      if(ng < g[j]){ g[j] = ng; prev[j] = cur; push(j, ng + heur(j)); }
+    }
+  }
+  if(prev[goal] < 0 && goal !== start) return null;
+  const path = [];
+  for(let i=goal; i>=0; i=prev[i]){ path.push(i); if(i === start) break; }
+  return path.reverse();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Rendu du monde
+   ══════════════════════════════════════════════════════════════ */
+const ICON_COLOR = {
+  capital:"#f8d377", city:"#f2c14e", town:"#e8e3d4", port:"#7fd6f2",
+  dungeon:"#e05a5a", cave:"#c88be0", ruin:"#d8c6a4", tower:"#9ec9ff",
+  shrine:"#9ef2c0", camp:"#f0a15a"
+};
+const KIND_LABEL = {
+  capital:"Capitale", city:"Cité", town:"Village", port:"Port", dungeon:"Donjon",
+  cave:"Grotte", ruin:"Ruines", tower:"Tour", shrine:"Sanctuaire", camp:"Camp"
+};
+
+function drawWorld(map, cv, o){
+  const s = o.scale, pad = o.parchment ? Math.round(s*3.2) : 0;
+  const W = map.w*s + pad*2, H = map.h*s + pad*2;
+  cv.width = W; cv.height = H;
+  cv.style.width = W + "px";
+  const g = cv.getContext("2d");
+
+  g.fillStyle = o.parchment ? "#1a1408" : "#05070d";
+  g.fillRect(0,0,W,H);
+
+  // Couche terrain, pixel par pixel, puis mise à l'échelle nette.
+  const img = g.createImageData(map.w, map.h);
+  const px = img.data;
+  for(let y=0; y<map.h; y++){
+    for(let x=0; x<map.w; x++){
+      const i = y*map.w + x;
+      const c = BIOME[map.biome[i]].color;
+      let r = c[0], gg = c[1], b = c[2];
+
+      if(o.shade && !isWater(map.biome[i])){
+        // Ombrage : lumière au nord-ouest.
+        const hl = map.height[(y)*map.w + Math.max(0,x-1)];
+        const hu = map.height[Math.max(0,y-1)*map.w + x];
+        const hr = map.height[(y)*map.w + Math.min(map.w-1,x+1)];
+        const hd = map.height[Math.min(map.h-1,y+1)*map.w + x];
+        const slope = ((hl - hr) + (hu - hd)) * 0.5;
+        const f = clamp(1 + slope * 7.5, 0.62, 1.42);
+        r *= f; gg *= f; b *= f;
+        const alt = clamp((map.height[i] - map.sea) / Math.max(1e-6, 1-map.sea), 0, 1);
+        r = lerp(r, 255, alt*0.10); gg = lerp(gg, 255, alt*0.10); b = lerp(b, 255, alt*0.10);
+      } else if(isWater(map.biome[i]) && map.biome[i] <= B.SHALLOW){
+        const depth = clamp((map.sea - map.height[i]) / Math.max(1e-6, map.sea), 0, 1);
+        r = lerp(r, 6, depth*0.35); gg = lerp(gg, 16, depth*0.35); b = lerp(b, 40, depth*0.35);
+      }
+      const p = i*4;
+      px[p] = clamp(r,0,255); px[p+1] = clamp(gg,0,255); px[p+2] = clamp(b,0,255); px[p+3] = 255;
+    }
+  }
+  const off = document.createElement("canvas");
+  off.width = map.w; off.height = map.h;
+  off.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = s < 5;
+  g.drawImage(off, pad, pad, map.w*s, map.h*s);
+  g.imageSmoothingEnabled = true;
+
+  const cx = x => pad + x*s + s/2;
+  const cy = y => pad + y*s + s/2;
+
+  // Trait de côte
+  g.strokeStyle = "rgba(6,12,24,.75)";
+  g.lineWidth = Math.max(1, s*0.16);
+  g.beginPath();
+  for(let y=0;y<map.h;y++) for(let x=0;x<map.w;x++){
+    const i = y*map.w + x;
+    if(map.water[i]) continue;
+    if(x>0 && map.water[i-1]){ g.moveTo(pad+x*s, pad+y*s);       g.lineTo(pad+x*s, pad+(y+1)*s); }
+    if(x<map.w-1 && map.water[i+1]){ g.moveTo(pad+(x+1)*s, pad+y*s); g.lineTo(pad+(x+1)*s, pad+(y+1)*s); }
+    if(y>0 && map.water[i-map.w]){ g.moveTo(pad+x*s, pad+y*s);   g.lineTo(pad+(x+1)*s, pad+y*s); }
+    if(y<map.h-1 && map.water[i+map.w]){ g.moveTo(pad+x*s, pad+(y+1)*s); g.lineTo(pad+(x+1)*s, pad+(y+1)*s); }
+  }
+  g.stroke();
+
+  // Rivières, tracées comme des courbes plutôt que des cellules
+  g.strokeStyle = "rgba(64,146,196,.95)";
+  g.lineCap = "round"; g.lineJoin = "round";
+  for(const path of map.riverPaths){
+    if(path.length < 4) continue;
+    // Le lit s'élargit vers l'embouchure : trois tronçons de plus en plus larges.
+    for(let seg=0; seg<3; seg++){
+      const a = Math.floor(path.length * seg / 3);
+      const b = Math.min(path.length - 1, Math.ceil(path.length * (seg+1) / 3));
+      if(b - a < 1) continue;
+      g.lineWidth = Math.max(1, s * (0.16 + seg*0.08));
+      g.beginPath();
+      g.moveTo(cx(path[a]%map.w), cy((path[a]/map.w)|0));
+      for(let k=a+1; k<=b; k++) g.lineTo(cx(path[k]%map.w), cy((path[k]/map.w)|0));
+      g.stroke();
+    }
+  }
+
+  // Routes
+  if(o.roads){
+    for(const path of map.roads){
+      g.strokeStyle = "rgba(24,16,8,.45)";
+      g.lineWidth = Math.max(1.4, s*0.34);
+      strokePath(g, path, map.w, cx, cy);
+      g.strokeStyle = "rgba(214,180,124,.9)";
+      g.lineWidth = Math.max(1, s*0.18);
+      g.setLineDash([s*0.9, s*0.7]);
+      strokePath(g, path, map.w, cx, cy);
+      g.setLineDash([]);
+    }
+  }
+
+  // Grille de repérage
+  if(o.grid){
+    g.strokeStyle = "rgba(230,237,247,.13)";
+    g.lineWidth = 1;
+    g.beginPath();
+    for(let x=0; x<=map.w; x+=16){ g.moveTo(pad+x*s, pad); g.lineTo(pad+x*s, pad+map.h*s); }
+    for(let y=0; y<=map.h; y+=16){ g.moveTo(pad, pad+y*s); g.lineTo(pad+map.w*s, pad+y*s); }
+    g.stroke();
+  }
+
+  // Icônes
+  if(o.icons) for(const p of map.pois) drawPoi(g, cx(p.x), cy(p.y), p.kind, s);
+
+  // Noms : placés par priorité, en évitant les chevauchements.
+  if(o.labels){
+    const font = getComputedStyle(document.body).fontFamily;
+    const rank = { capital:0, city:1, port:2, town:3, dungeon:4, ruin:5, tower:6, cave:7, shrine:8, camp:9 };
+    const boxes = [];
+    const free = (x, y, bw, bh) => {
+      if(x < pad || y < pad || x+bw > W-pad || y+bh > H-pad) return false;
+      for(const b of boxes) if(x < b.x+b.w && x+bw > b.x && y < b.y+b.h && y+bh > b.y) return false;
+      return true;
+    };
+    g.textBaseline = "top";
+    const ordered = map.pois.slice().sort((a,b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9));
+    for(const p of ordered){
+      const major = p.kind === "capital" || p.kind === "city" || p.kind === "town" || p.kind === "port";
+      if(!major && s < 7) continue;
+      const size = Math.max(9, Math.round(s * (p.kind === "capital" ? 1.9 : major ? 1.5 : 1.25)));
+      const label = p.kind === "capital" ? p.name.toUpperCase() : p.name;
+      g.font = "600 " + size + "px " + font;
+      const bw = g.measureText(label).width, bh = size*1.15;
+      const X = cx(p.x), Y = cy(p.y), gap = s*0.8;
+      const spots = [
+        [X - bw/2, Y + gap],            // dessous
+        [X - bw/2, Y - gap - bh],       // dessus
+        [X + gap,  Y - bh/2],           // droite
+        [X - gap - bw, Y - bh/2]        // gauche
+      ];
+      const spot = spots.find(sp => free(sp[0], sp[1], bw, bh));
+      if(!spot) continue;               // plutôt aucun nom qu'une bouillie illisible
+      boxes.push({ x:spot[0], y:spot[1], w:bw, h:bh });
+      g.textAlign = "left";
+      g.lineWidth = Math.max(2, size*0.32);
+      g.strokeStyle = "rgba(4,7,13,.88)";
+      g.strokeText(label, spot[0], spot[1]);
+      g.fillStyle = ICON_COLOR[p.kind] || "#e6edf7";
+      g.fillText(label, spot[0], spot[1]);
+    }
+  }
+
+  // Cadre + cartouche
+  if(o.parchment){
+    g.strokeStyle = "rgba(214,180,124,.65)"; g.lineWidth = 2;
+    g.strokeRect(pad*0.45, pad*0.45, W - pad*0.9, H - pad*0.9);
+    g.strokeStyle = "rgba(214,180,124,.30)"; g.lineWidth = 1;
+    g.strokeRect(pad*0.75, pad*0.75, W - pad*1.5, H - pad*1.5);
+
+    const title = map.seed.toUpperCase();
+    g.font = "700 " + Math.max(11, Math.round(pad*0.62)) + "px " + getComputedStyle(document.body).fontFamily;
+    g.textAlign = "left"; g.textBaseline = "middle";
+    g.fillStyle = "rgba(214,180,124,.92)";
+    g.fillText(title, pad*1.1, pad*0.52);
+    g.textAlign = "right";
+    g.fillStyle = "rgba(214,180,124,.55)";
+    g.fillText(map.w + "×" + map.h + " · " + Math.round(map.landRatio*100) + "% de terres", W - pad*1.1, pad*0.52);
+
+    // Rose des vents, en bas à droite
+    const rx = W - pad*1.6, ry = H - pad*1.6, rr = pad*0.72;
+    g.strokeStyle = "rgba(214,180,124,.7)"; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(rx, ry, rr, 0, Math.PI*2); g.stroke();
+    g.beginPath();
+    g.moveTo(rx, ry-rr*1.25); g.lineTo(rx+rr*0.3, ry); g.lineTo(rx, ry+rr*1.25); g.lineTo(rx-rr*0.3, ry); g.closePath();
+    g.fillStyle = "rgba(214,180,124,.85)"; g.fill();
+    g.font = "700 " + Math.max(8, Math.round(rr*0.8)) + "px " + getComputedStyle(document.body).fontFamily;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("N", rx, ry - rr*1.7);
+  }
+}
+
+function strokePath(g, path, w, cx, cy){
+  g.beginPath();
+  g.moveTo(cx(path[0]%w), cy((path[0]/w)|0));
+  for(let k=1;k<path.length;k++) g.lineTo(cx(path[k]%w), cy((path[k]/w)|0));
+  g.stroke();
+}
+
+function drawPoi(g, x, y, kind, s){
+  const r = Math.max(2.4, s*0.46);
+  g.save();
+  g.lineWidth = Math.max(1, s*0.12);
+  g.strokeStyle = "rgba(4,7,13,.9)";
+  g.fillStyle = ICON_COLOR[kind] || "#e6edf7";
+  switch(kind){
+    case "capital": {                       // étoile
+      g.beginPath();
+      for(let k=0;k<10;k++){
+        const rad = k%2 ? r*0.48 : r*1.25;
+        const a = -Math.PI/2 + k*Math.PI/5;
+        k ? g.lineTo(x+Math.cos(a)*rad, y+Math.sin(a)*rad) : g.moveTo(x+Math.cos(a)*rad, y+Math.sin(a)*rad);
+      }
+      g.closePath(); g.fill(); g.stroke(); break;
+    }
+    case "city":
+      g.beginPath(); g.arc(x, y, r*0.95, 0, Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = "rgba(4,7,13,.85)";
+      g.beginPath(); g.arc(x, y, r*0.38, 0, Math.PI*2); g.fill(); break;
+    case "town":
+      g.beginPath(); g.arc(x, y, r*0.62, 0, Math.PI*2); g.fill(); g.stroke(); break;
+    case "port":                            // ancre stylisée
+      g.beginPath(); g.moveTo(x, y-r); g.lineTo(x, y+r*0.9); g.moveTo(x-r*0.75, y+r*0.25);
+      g.quadraticCurveTo(x, y+r*1.25, x+r*0.75, y+r*0.25);
+      g.strokeStyle = ICON_COLOR.port; g.lineWidth = Math.max(1.2, s*0.2); g.stroke(); break;
+    case "dungeon":                         // porte voûtée
+      g.beginPath();
+      g.moveTo(x-r*0.8, y+r*0.9); g.lineTo(x-r*0.8, y-r*0.1);
+      g.quadraticCurveTo(x, y-r*1.3, x+r*0.8, y-r*0.1);
+      g.lineTo(x+r*0.8, y+r*0.9); g.closePath();
+      g.fill(); g.stroke(); break;
+    case "cave":                            // demi-lune sombre
+      g.beginPath(); g.arc(x, y+r*0.3, r, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); break;
+    case "ruin":                            // colonnes brisées
+      g.strokeStyle = ICON_COLOR.ruin; g.lineWidth = Math.max(1.2, s*0.2);
+      g.beginPath();
+      g.moveTo(x-r*0.7, y+r*0.8); g.lineTo(x-r*0.7, y-r*0.5);
+      g.moveTo(x,        y+r*0.8); g.lineTo(x,        y-r*0.9);
+      g.moveTo(x+r*0.7,  y+r*0.8); g.lineTo(x+r*0.7,  y-r*0.2);
+      g.stroke(); break;
+    case "tower":
+      g.beginPath();
+      g.moveTo(x-r*0.55, y+r*0.9); g.lineTo(x-r*0.55, y-r*0.7);
+      g.lineTo(x+r*0.55, y-r*0.7); g.lineTo(x+r*0.55, y+r*0.9);
+      g.closePath(); g.fill(); g.stroke(); break;
+    case "shrine":                          // triangle
+      g.beginPath();
+      g.moveTo(x, y-r); g.lineTo(x+r*0.9, y+r*0.75); g.lineTo(x-r*0.9, y+r*0.75);
+      g.closePath(); g.fill(); g.stroke(); break;
+    default:                                // camp : losange
+      g.beginPath();
+      g.moveTo(x, y-r*0.9); g.lineTo(x+r*0.85, y); g.lineTo(x, y+r*0.9); g.lineTo(x-r*0.85, y);
+      g.closePath(); g.fill(); g.stroke();
+  }
+  g.restore();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Génération de donjon (BSP)
+   ══════════════════════════════════════════════════════════════ */
+const T = { WALL:0, FLOOR:1, DOOR:2, WATER:3, RUBBLE:4, STAIR_UP:5, STAIR_DOWN:6 };
+
+const ROOM_ROLE = ["garde","dortoir","réserve","chapelle","salle du puits","cellier","atelier","archives","salle du trône","fosse","bibliothèque","laboratoire"];
+const MONSTERS  = ["gobelins","squelettes","rats géants","cultistes","goules","araignées","brigands","slime","harpies","zombies"];
+const TREASURE  = ["bourse de 2d6 po","potion de soin","parchemin","arme rouillée","gemme","clé de fer","carte déchirée","amulette"];
+const TRAPS     = ["dalle à pieux","fléchettes empoisonnées","fosse dissimulée","runes explosives","filet"];
+
+function generateDungeon(opt){
+  const t0 = performance.now();
+  const w = opt.width, h = Math.round(opt.width * 0.69);
+  const rng = mulberry32(hashSeed(opt.seed));
+  const tiles = new Uint8Array(w*h);           // WALL par défaut
+  const at = (x,y) => y*w + x;
+
+  // 1. Découpe BSP
+  const minLeaf = Math.max(6, Math.round(12 - opt.density*5));
+  const leaves = [];
+  (function split(node, depth){
+    const canH = node.h >= minLeaf*2, canW = node.w >= minLeaf*2;
+    if(depth > 7 || (!canH && !canW) || (depth > 3 && rng() > 0.93)){ leaves.push(node); return; }
+    const horiz = (canH && canW) ? (node.w / node.h > 1.25 ? false : node.h / node.w > 1.25 ? true : rng() < 0.5)
+                                 : canH;
+    if(horiz){
+      const cut = randInt(rng, minLeaf, node.h - minLeaf);
+      split({x:node.x, y:node.y,       w:node.w, h:cut},          depth+1);
+      split({x:node.x, y:node.y+cut,   w:node.w, h:node.h-cut},   depth+1);
+    } else {
+      const cut = randInt(rng, minLeaf, node.w - minLeaf);
+      split({x:node.x,     y:node.y, w:cut,        h:node.h}, depth+1);
+      split({x:node.x+cut, y:node.y, w:node.w-cut, h:node.h}, depth+1);
+    }
+  })({x:1, y:1, w:w-2, h:h-2}, 0);
+
+  // 2. Une salle par feuille
+  const rooms = [];
+  for(const leaf of leaves){
+    if(rng() > 0.45 + opt.density*0.55) continue;
+    const rw = randInt(rng, 3, clamp(Math.round(leaf.w * 0.78), 4, leaf.w - 2));
+    const rh = randInt(rng, 3, clamp(Math.round(leaf.h * 0.78), 3, leaf.h - 2));
+    const rx = leaf.x + randInt(rng, 1, Math.max(1, leaf.w - rw - 1));
+    const ry = leaf.y + randInt(rng, 1, Math.max(1, leaf.h - rh - 1));
+    if(rx + rw >= w-1 || ry + rh >= h-1) continue;
+    const room = { x:rx, y:ry, w:rw, h:rh, cx:(rx + (rw>>1)), cy:(ry + (rh>>1)), id:rooms.length+1, contents:[] };
+    rooms.push(room);
+    for(let y=ry; y<ry+rh; y++) for(let x=rx; x<rx+rw; x++) tiles[at(x,y)] = T.FLOOR;
+  }
+  if(rooms.length < 2){                        // filet de sécurité
+    const room = { x:2, y:2, w:Math.min(6,w-4), h:Math.min(5,h-4), cx:4, cy:4, id:rooms.length+1, contents:[] };
+    for(let y=room.y; y<room.y+room.h; y++) for(let x=room.x; x<room.x+room.w; x++) tiles[at(x,y)] = T.FLOOR;
+    rooms.push(room);
+  }
+
+  // 3. Couloirs : chaîne principale + quelques boucles
+  const corridor = (a, b) => {
+    let x = a.cx, y = a.cy;
+    const first = rng() < 0.5;
+    const stepX = () => { while(x !== b.cx){ x += x < b.cx ? 1 : -1; if(tiles[at(x,y)] === T.WALL) tiles[at(x,y)] = T.FLOOR; } };
+    const stepY = () => { while(y !== b.cy){ y += y < b.cy ? 1 : -1; if(tiles[at(x,y)] === T.WALL) tiles[at(x,y)] = T.FLOOR; } };
+    if(first){ stepX(); stepY(); } else { stepY(); stepX(); }
+  };
+  const order = rooms.slice().sort((r1, r2) => (r1.cx + r1.cy*1.4) - (r2.cx + r2.cy*1.4));
+  for(let i=1;i<order.length;i++) corridor(order[i-1], order[i]);
+  const extra = Math.round(opt.loops * rooms.length * 0.6);
+  for(let k=0;k<extra;k++) corridor(pick(rng, rooms), pick(rng, rooms));
+
+  // 4. Portes : sol de couloir contre un mur de salle
+  const doors = [];
+  for(const room of rooms){
+    const edges = [];
+    for(let x=room.x; x<room.x+room.w; x++){
+      edges.push([x, room.y-1, 0, -1], [x, room.y+room.h, 0, 1]);
+    }
+    for(let y=room.y; y<room.y+room.h; y++){
+      edges.push([room.x-1, y, -1, 0], [room.x+room.w, y, 1, 0]);
+    }
+    for(const [x, y, dx, dy] of edges){
+      if(x<1 || y<1 || x>=w-1 || y>=h-1) continue;
+      if(tiles[at(x,y)] !== T.FLOOR) continue;
+      if(tiles[at(x+dx, y+dy)] !== T.FLOOR) continue;         // le couloir continue derrière
+      const perpSolid = dx ? (tiles[at(x, y-1)] === T.WALL && tiles[at(x, y+1)] === T.WALL)
+                           : (tiles[at(x-1, y)] === T.WALL && tiles[at(x+1, y)] === T.WALL);
+      if(!perpSolid) continue;
+      tiles[at(x,y)] = T.DOOR;
+      doors.push({ x, y, room:room.id, locked: rng() < 0.14, secret: rng() < 0.07 });
+    }
+  }
+
+  // 5. Entrée / boss : les deux salles les plus éloignées de la chaîne
+  let entrance = order[0], boss = order[order.length-1], best = -1;
+  for(const a of rooms) for(const b of rooms){
+    const dd = (a.cx-b.cx)**2 + (a.cy-b.cy)**2;
+    if(dd > best){ best = dd; entrance = a; boss = b; }
+  }
+  tiles[at(entrance.cx, entrance.cy)] = T.STAIR_UP;
+  tiles[at(boss.cx, boss.cy)]         = T.STAIR_DOWN;
+
+  // 6. Habillage thématique + contenu
+  for(const room of rooms){
+    room.role = room === entrance ? "entrée" : room === boss ? "salle du boss" : pick(rng, ROOM_ROLE);
+    if(room === entrance || room === boss) { /* pas d'eau dans les salles clés */ }
+    else if(opt.theme === "sewer" && rng() < 0.5){
+      const cx2 = room.x + randInt(rng, 0, room.w-1), cy2 = room.y + randInt(rng, 0, room.h-1);
+      for(let y=room.y; y<room.y+room.h; y++) for(let x=room.x; x<room.x+room.w; x++){
+        if(Math.abs(x-cx2) + Math.abs(y-cy2) < 2 + rng()*2 && tiles[at(x,y)] === T.FLOOR) tiles[at(x,y)] = T.WATER;
+      }
+    } else if(opt.theme === "cave" && rng() < 0.55){
+      const count = randInt(rng, 1, 4);
+      for(let k=0;k<count;k++){
+        const x = room.x + randInt(rng, 0, room.w-1), y = room.y + randInt(rng, 0, room.h-1);
+        if(tiles[at(x,y)] === T.FLOOR) tiles[at(x,y)] = T.RUBBLE;
+      }
+    }
+    if(room !== entrance){
+      if(rng() < 0.20 + opt.loot*0.45) room.contents.push({ type:"monstres", text: pick(rng, MONSTERS) + " ×" + randInt(rng,1,6) });
+      if(rng() < 0.12 + opt.loot*0.40) room.contents.push({ type:"trésor",   text: pick(rng, TREASURE) });
+      if(rng() < 0.06 + opt.loot*0.22) room.contents.push({ type:"piège",    text: pick(rng, TRAPS) });
+    }
+    if(room === boss) room.contents.unshift({ type:"boss", text: "Gardien : " + fantasyName(rng) + " (niveau " + randInt(rng,3,15) + ")" });
+  }
+
+  // Numérotation lisible : de haut en bas, de gauche à droite.
+  rooms.sort((a,b) => (a.cy - b.cy) || (a.cx - b.cx));
+  rooms.forEach((r, k) => r.id = k+1);
+  for(const d of doors){ /* l'id de salle des portes n'est plus fiable après tri */ delete d.room; }
+
+  return { seed:opt.seed, theme:opt.theme, w, h, tiles, rooms, doors,
+           entranceId:entrance.id, bossId:boss.id, ms: performance.now() - t0 };
+}
+
+const THEME_COLORS = {
+  crypt: { floor:"#2b2a31", floor2:"#33323a", wall:"#14131a", edge:"#4a4756", ink:"#cfc8d8" },
+  cave:  { floor:"#2f2a24", floor2:"#3a342c", wall:"#171310", edge:"#574c3e", ink:"#e0d2be" },
+  keep:  { floor:"#2c3038", floor2:"#353a44", wall:"#12151b", edge:"#4e586a", ink:"#d5dced" },
+  sewer: { floor:"#252d2b", floor2:"#2d3734", wall:"#101614", edge:"#3f5450", ink:"#c6ded8" }
+};
+
+function drawDungeon(dg, cv, o){
+  const s = o.scale, pad = Math.round(s*1.2);
+  const C = THEME_COLORS[dg.theme] || THEME_COLORS.crypt;
+  cv.width  = dg.w*s + pad*2;
+  cv.height = dg.h*s + pad*2;
+  cv.style.width = cv.width + "px";
+  const g = cv.getContext("2d");
+  const font = getComputedStyle(document.body).fontFamily;
+
+  g.fillStyle = C.wall;
+  g.fillRect(0, 0, cv.width, cv.height);
+
+  for(let y=0;y<dg.h;y++) for(let x=0;x<dg.w;x++){
+    const t = dg.tiles[y*dg.w + x];
+    if(t === T.WALL) continue;
+    const X = pad + x*s, Y = pad + y*s;
+    let fill = ((x + y) & 1) ? C.floor : C.floor2;
+    if(t === T.WATER)  fill = "#2a4d5c";
+    if(t === T.RUBBLE) fill = "#3d3a33";
+    if(t === T.DOOR)   fill = C.floor2;
+    g.fillStyle = fill;
+    g.fillRect(X, Y, s, s);
+  }
+
+  // Contour des zones creusées
+  g.strokeStyle = C.edge;
+  g.lineWidth = Math.max(1, s*0.11);
+  g.beginPath();
+  for(let y=0;y<dg.h;y++) for(let x=0;x<dg.w;x++){
+    if(dg.tiles[y*dg.w + x] === T.WALL) continue;
+    const X = pad + x*s, Y = pad + y*s;
+    if(y === 0        || dg.tiles[(y-1)*dg.w + x] === T.WALL){ g.moveTo(X, Y);     g.lineTo(X+s, Y); }
+    if(y === dg.h-1   || dg.tiles[(y+1)*dg.w + x] === T.WALL){ g.moveTo(X, Y+s);   g.lineTo(X+s, Y+s); }
+    if(x === 0        || dg.tiles[y*dg.w + x-1]   === T.WALL){ g.moveTo(X, Y);     g.lineTo(X, Y+s); }
+    if(x === dg.w-1   || dg.tiles[y*dg.w + x+1]   === T.WALL){ g.moveTo(X+s, Y);   g.lineTo(X+s, Y+s); }
+  }
+  g.stroke();
+
+  if(o.grid){
+    g.strokeStyle = "rgba(255,255,255,.055)";
+    g.lineWidth = 1;
+    g.beginPath();
+    for(let x=0;x<=dg.w;x++){ g.moveTo(pad+x*s, pad); g.lineTo(pad+x*s, pad+dg.h*s); }
+    for(let y=0;y<=dg.h;y++){ g.moveTo(pad, pad+y*s); g.lineTo(pad+dg.w*s, pad+y*s); }
+    g.stroke();
+  }
+
+  // Portes
+  for(const d of dg.doors){
+    const X = pad + d.x*s, Y = pad + d.y*s;
+    g.fillStyle   = d.secret ? "#7a6a8f" : d.locked ? "#c98a3c" : "#9a7b52";
+    g.strokeStyle = "rgba(0,0,0,.65)";
+    g.lineWidth = 1;
+    g.fillRect(X + s*0.18, Y + s*0.18, s*0.64, s*0.64);
+    g.strokeRect(X + s*0.18, Y + s*0.18, s*0.64, s*0.64);
+  }
+
+  // Escaliers
+  const stair = (x, y, up) => {
+    const X = pad + x*s, Y = pad + y*s;
+    g.fillStyle = up ? "#5ad17a" : "#e0655a";
+    for(let k=0;k<3;k++) g.fillRect(X + s*0.16, Y + s*0.2 + k*s*0.22, s*(0.68 - k*0.16), s*0.14);
+  };
+  for(const r of dg.rooms){
+    if(r.id === dg.entranceId) stair(r.cx, r.cy, true);
+    if(r.id === dg.bossId)     stair(r.cx, r.cy, false);
+  }
+
+  // Mobilier & rencontres
+  if(o.icons){
+    for(const r of dg.rooms){
+      let slot = 0;
+      for(const c of r.contents){
+        const X = pad + (r.x + 0.5 + (slot % Math.max(1, r.w-1)))*s;
+        const Y = pad + (r.y + 0.5 + Math.floor(slot / Math.max(1, r.w-1)))*s;
+        slot++;
+        if(Y > pad + (r.y + r.h)*s) break;
+        g.beginPath();
+        if(c.type === "trésor"){ g.fillStyle = "#f2c14e"; g.fillRect(X - s*0.26, Y - s*0.2, s*0.52, s*0.4); g.strokeStyle="rgba(0,0,0,.6)"; g.strokeRect(X - s*0.26, Y - s*0.2, s*0.52, s*0.4); }
+        else if(c.type === "piège"){ g.strokeStyle = "#e0655a"; g.lineWidth = Math.max(1, s*0.1);
+          g.moveTo(X - s*0.24, Y - s*0.24); g.lineTo(X + s*0.24, Y + s*0.24);
+          g.moveTo(X + s*0.24, Y - s*0.24); g.lineTo(X - s*0.24, Y + s*0.24); g.stroke(); }
+        else if(c.type === "boss"){ g.fillStyle = "#e05a5a"; g.arc(X, Y, s*0.3, 0, Math.PI*2); g.fill(); }
+        else { g.fillStyle = "#b07de0"; g.arc(X, Y, s*0.22, 0, Math.PI*2); g.fill(); }
+      }
+    }
+  }
+
+  // Numéros de salle
+  if(o.nums){
+    g.font = "700 " + Math.max(8, Math.round(s*0.62)) + "px " + font;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    for(const r of dg.rooms){
+      const X = pad + (r.x + r.w/2)*s, Y = pad + r.y*s + s*0.55;
+      g.lineWidth = Math.max(2, s*0.22); g.strokeStyle = "rgba(0,0,0,.85)";
+      g.strokeText(String(r.id), X, Y);
+      g.fillStyle = C.ink;
+      g.fillText(String(r.id), X, Y);
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Interface
+   ══════════════════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+const SEED_WORDS = ["avalon","ombrelune","valdris","khorne","brumefer","solenne","kaerth","dornhal","mistral","vaelith","gorgoth","aubemer","thulyn","ferronde","sylvestre","noirval"];
+function randomSeed(){
+  return SEED_WORDS[Math.floor(Math.random()*SEED_WORDS.length)] + "-" + Math.floor(Math.random()*9000 + 1000);
+}
+function download(name, blob){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function flash(btn, text){
+  const old = btn.textContent;
+  btn.textContent = text; btn.classList.add("done");
+  setTimeout(() => { btn.textContent = old; btn.classList.remove("done"); }, 1100);
+}
+
+/* ── onglets ── */
+function showTab(which){
+  const world = which === "world";
+  $("paneWorld").classList.toggle("hidden", !world);
+  $("paneDungeon").classList.toggle("hidden", world);
+  $("tabWorld").setAttribute("aria-selected", String(world));
+  $("tabDungeon").setAttribute("aria-selected", String(!world));
+}
+$("tabWorld").onclick   = () => showTab("world");
+$("tabDungeon").onclick = () => showTab("dungeon");
+
+/* ── monde ── */
+let world = null;
+function worldOpts(){
+  return {
+    seed: $("wSeed").value.trim() || "avalon",
+    type: $("wType").value,
+    width: parseInt($("wSize").value, 10),
+    sea: parseFloat($("wSea").value),
+    rough: parseFloat($("wRough").value),
+    rivers: parseInt($("wRivers").value, 10),
+    towns: parseInt($("wTowns").value, 10),
+    sites: parseInt($("wSites").value, 10)
+  };
+}
+function renderOpts(){
+  return {
+    scale: parseInt($("wScale").value, 10),
+    shade: $("wShade").checked, roads: $("wRoads").checked, icons: $("wIcons").checked,
+    labels: $("wLabels").checked, grid: $("wGrid").checked, parchment: $("wParch").checked
+  };
+}
+function redrawWorld(){
+  if(!world) return;
+  drawWorld(world, $("wCanvas"), renderOpts());
+}
+function buildWorld(){
+  const o = worldOpts();
+  world = generateWorld(o);
+  redrawWorld();
+
+  $("wSizeV").textContent  = world.w + " × " + world.h;
+  $("wStatLand").textContent  = Math.round(world.landRatio*100) + " %";
+  $("wStatCells").textContent = (world.w*world.h).toLocaleString("fr-FR");
+  $("wStatMs").textContent    = world.ms.toFixed(0) + " ms";
+
+  // Légende : uniquement les biomes réellement présents.
+  const present = new Set(world.biome);
+  $("wLegend").innerHTML = BIOME
+    .map((b, i) => present.has(i)
+      ? '<div><span class="sw" style="background:rgb(' + b.color.join(",") + ')"></span>' + b.name + "</div>"
+      : "")
+    .join("");
+
+  $("wToc").innerHTML = world.pois
+    .map(p => "<div><b>" + escapeHtml(p.name) + "</b><span>" + KIND_LABEL[p.kind]
+              + (p.pop ? " · " + p.pop.toLocaleString("fr-FR") + " hab." : "")
+              + (p.level ? " · niv. " + p.level : "") + "</span></div>")
+    .join("");
+
+  const q = new URLSearchParams({ seed: o.seed, type: o.type, size: o.width, sea: o.sea });
+  history.replaceState(null, "", "#" + q.toString());
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+$("wGen").onclick  = buildWorld;
+$("wRand").onclick = () => { $("wSeed").value = randomSeed(); buildWorld(); };
+for(const id of ["wType","wSize"]) $(id).onchange = buildWorld;
+for(const [id, out, fmt] of [
+  ["wSea","wSeaV", v => (+v).toFixed(2)],
+  ["wRough","wRoughV", v => (+v).toFixed(2)],
+  ["wRivers","wRiversV", v => v],
+  ["wTowns","wTownsV", v => v],
+  ["wSites","wSitesV", v => v]
+]){
+  $(id).oninput  = e => { $(out).textContent = fmt(e.target.value); };
+  $(id).onchange = buildWorld;
+}
+$("wScale").oninput = e => { $("wScaleV").textContent = e.target.value + " px"; redrawWorld(); };
+for(const id of ["wShade","wRoads","wIcons","wLabels","wGrid","wParch"]) $(id).onchange = redrawWorld;
+
+$("wPng").onclick = () => {
+  $("wCanvas").toBlob(b => download("map-" + world.seed + ".png", b), "image/png");
+};
+$("wJson").onclick = () => {
+  const data = {
+    seed: world.seed, type: world.type, width: world.w, height: world.h,
+    seaLevel: world.sea, landRatio: +world.landRatio.toFixed(4),
+    legend: BIOME.map(b => b.key),
+    biomes: chunkRows(world.biome, world.w),
+    places: world.pois.map(p => ({ name:p.name, kind:p.kind, x:p.x, y:p.y, pop:p.pop || null, level:p.level || null })),
+    roads: world.roads.map(path => path.map(i => [i % world.w, (i / world.w) | 0]))
+  };
+  download("map-" + world.seed + ".json", new Blob([JSON.stringify(data)], { type:"application/json" }));
+};
+function chunkRows(arr, w){
+  const rows = [];
+  for(let y=0; y*w < arr.length; y++) rows.push(Array.from(arr.slice(y*w, y*w + w)));
+  return rows;
+}
+$("wLink").onclick = () => {
+  const url = location.href;
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+    .then(() => flash($("wLink"), "Copié !"))
+    .catch(() => flash($("wLink"), url.slice(0, 24) + "…"));
+};
+
+/* ── donjon ── */
+let dungeon = null;
+function buildDungeon(){
+  dungeon = generateDungeon({
+    seed: $("dSeed").value.trim() || "crypte",
+    theme: $("dTheme").value,
+    width: parseInt($("dSize").value, 10),
+    density: parseFloat($("dRooms").value),
+    loops: parseFloat($("dLoops").value),
+    loot: parseFloat($("dLoot").value)
+  });
+  redrawDungeon();
+  $("dSizeV").textContent = dungeon.w + " × " + dungeon.h;
+  $("dStatRooms").textContent = dungeon.rooms.length;
+  $("dStatDoors").textContent = dungeon.doors.length;
+  $("dStatMs").textContent    = dungeon.ms.toFixed(0) + " ms";
+  $("dToc").innerHTML = dungeon.rooms.map(r =>
+    "<div><b>" + r.id + ". " + escapeHtml(r.role) + "</b><span>"
+    + escapeHtml(r.contents.map(c => c.text).join(" · ") || "vide") + "</span></div>"
+  ).join("");
+}
+function redrawDungeon(){
+  if(!dungeon) return;
+  drawDungeon(dungeon, $("dCanvas"), {
+    scale: parseInt($("dScale").value, 10),
+    grid: $("dGrid").checked, nums: $("dNums").checked, icons: $("dIcons").checked
+  });
+}
+$("dGen").onclick  = buildDungeon;
+$("dRand").onclick = () => { $("dSeed").value = randomSeed(); buildDungeon(); };
+$("dTheme").onchange = buildDungeon;
+$("dSize").onchange  = buildDungeon;
+for(const [id, out] of [["dRooms","dRoomsV"],["dLoops","dLoopsV"],["dLoot","dLootV"]]){
+  $(id).oninput  = e => { $(out).textContent = (+e.target.value).toFixed(2); };
+  $(id).onchange = buildDungeon;
+}
+$("dScale").oninput = e => { $("dScaleV").textContent = e.target.value + " px"; redrawDungeon(); };
+for(const id of ["dGrid","dNums","dIcons"]) $(id).onchange = redrawDungeon;
+$("dPng").onclick  = () => $("dCanvas").toBlob(b => download("donjon-" + dungeon.seed + ".png", b), "image/png");
+$("dJson").onclick = () => {
+  const data = {
+    seed: dungeon.seed, theme: dungeon.theme, width: dungeon.w, height: dungeon.h,
+    legend: ["WALL","FLOOR","DOOR","WATER","RUBBLE","STAIR_UP","STAIR_DOWN"],
+    tiles: chunkRows(dungeon.tiles, dungeon.w),
+    rooms: dungeon.rooms.map(r => ({ id:r.id, role:r.role, x:r.x, y:r.y, w:r.w, h:r.h, contents:r.contents })),
+    doors: dungeon.doors,
+    entranceRoom: dungeon.entranceId, bossRoom: dungeon.bossId
+  };
+  download("donjon-" + dungeon.seed + ".json", new Blob([JSON.stringify(data)], { type:"application/json" }));
+};
+
+/* ── raccourcis clavier ── */
+addEventListener("keydown", e => {
+  if(e.target.matches("input,select,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const worldTab = !$("paneWorld").classList.contains("hidden");
+  if(e.key === "g" || e.key === "G"){ worldTab ? buildWorld() : buildDungeon(); }
+  if(e.key === "r" || e.key === "R"){
+    if(worldTab){ $("wSeed").value = randomSeed(); buildWorld(); }
+    else        { $("dSeed").value = randomSeed(); buildDungeon(); }
+  }
+});
+
+/* ── état initial, éventuellement depuis l'URL ── */
+(function init(){
+  const q = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if(q.get("seed")) $("wSeed").value = q.get("seed");
+  if(q.get("type")) $("wType").value = q.get("type");
+  if(q.get("size")) $("wSize").value = q.get("size");
+  if(q.get("sea")){ $("wSea").value = q.get("sea"); $("wSeaV").textContent = (+q.get("sea")).toFixed(2); }
+  buildWorld();
+  buildDungeon();
+})();
+</script>
+</body>
+</html>

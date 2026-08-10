@@ -171,7 +171,8 @@
       <fieldset>
         <legend>Rendu</legend>
         <label for="wScale">Zoom <span class="val" id="wScaleV">6 px</span></label>
-        <input type="range" id="wScale" min="3" max="12" step="1" value="6" />
+        <input type="range" id="wScale" min="2" max="26" step="1" value="6" />
+        <button class="act" id="wFit" style="margin-top:6px">Vue d'ensemble</button>
         <div class="check"><input type="checkbox" id="wShade" checked /><label for="wShade" style="margin:0">Ombrage du relief</label></div>
         <div class="check"><input type="checkbox" id="wRoads" checked /><label for="wRoads" style="margin:0">Routes</label></div>
         <div class="check"><input type="checkbox" id="wIcons" checked /><label for="wIcons" style="margin:0">Icônes</label></div>
@@ -220,10 +221,37 @@
       <fieldset>
         <legend>Mode</legend>
         <div class="check" style="margin:0">
-          <input type="checkbox" id="sEdit" />
-          <label for="sEdit" style="margin:0"><b>Mode édition</b></label>
+          <input type="radio" name="smode" id="mRead" value="read" checked />
+          <label for="mRead" style="margin:0"><b>Consultation</b> — vue MJ, tout est visible</label>
         </div>
-        <p class="hint" style="margin-top:6px">Décoché : la carte se déplace au glisser, la molette zoome.</p>
+        <div class="check">
+          <input type="radio" name="smode" id="mPlay" value="play" />
+          <label for="mPlay" style="margin:0"><b>Jeu</b> — champ de vision du groupe</label>
+        </div>
+        <div class="check">
+          <input type="radio" name="smode" id="mEdit" value="edit" />
+          <label for="mEdit" style="margin:0"><b>Édition</b> — modifier le plan</label>
+        </div>
+        <p class="hint" style="margin-top:6px">Dans tous les modes : glisser déplace la carte, la molette zoome.</p>
+      </fieldset>
+
+      <fieldset id="sVision" disabled>
+        <legend>Vision</legend>
+        <label for="sLight">Éclairage</label>
+        <select id="sLight">
+          <option value="day">Plein jour — porté par la ligne de vue</option>
+          <option value="torch" selected>Torche — 6 m vif, 12 m faible</option>
+          <option value="lantern">Lanterne — 9 m vif, 18 m faible</option>
+          <option value="dark">Vision nocturne — 18 m</option>
+          <option value="blind">Presque aveugle — 3 m</option>
+        </select>
+        <div class="check"><input type="checkbox" id="sLamps" checked /><label for="sLamps" style="margin:0">Les feux et torches du décor éclairent</label></div>
+        <div class="check"><input type="checkbox" id="sMemory" checked /><label for="sMemory" style="margin:0">Garder en mémoire les lieux explorés</label></div>
+        <div class="row" style="margin-top:8px">
+          <button class="act" id="sReveal">Tout révéler</button>
+          <button class="act" id="sForget">Oublier</button>
+        </div>
+        <p class="hint">Clique une case pour y déplacer le groupe (flèches du clavier pour un pas), clique une porte pour l'ouvrir ou la fermer.</p>
       </fieldset>
 
       <fieldset id="sEditTools" disabled>
@@ -257,7 +285,7 @@
       <fieldset>
         <legend>Rendu</legend>
         <label for="sScale">Zoom <span class="val" id="sScaleV">22 px</span></label>
-        <input type="range" id="sScale" min="10" max="44" step="1" value="22" />
+        <input type="range" id="sScale" min="3" max="44" step="1" value="22" />
         <div class="check"><input type="checkbox" id="sGrid" checked /><label for="sGrid" style="margin:0">Grille (1 case = 1,50 m)</label></div>
         <div class="check"><input type="checkbox" id="sShadow" checked /><label for="sShadow" style="margin:0">Ombres portées</label></div>
       </fieldset>
@@ -849,77 +877,88 @@ const KIND_LABEL = {
   cave:"Grotte", ruin:"Ruines", tower:"Tour", shrine:"Sanctuaire", camp:"Camp"
 };
 
-let lastWorldView = { s:6, pad:0 };      // pour retrouver la case cliquée
+let lastWorldView = { s:6, pad:0, camX:0, camY:0 };      // pour retrouver la case cliquée
 
-function drawWorld(map, cv, o){
-  const s = o.scale, pad = o.parchment ? Math.round(s*3.2) : 0;
-  lastWorldView = { s, pad };
-  const W = map.w*s + pad*2, H = map.h*s + pad*2;
-  cv.width = W; cv.height = H;
-  cv.style.width = W + "px";
-  const g = cv.getContext("2d");
-
-  g.fillStyle = o.parchment ? "#1a1408" : "#05070d";
-  g.fillRect(0,0,W,H);
-
-  // Couche terrain, pixel par pixel, puis mise à l'échelle nette.
-  const img = g.createImageData(map.w, map.h);
-  const px = img.data;
-  for(let y=0; y<map.h; y++){
-    for(let x=0; x<map.w; x++){
-      const i = y*map.w + x;
-      const c = BIOME[map.biome[i]].color;
-      let r = c[0], gg = c[1], b = c[2];
-
-      if(o.shade && !isWater(map.biome[i])){
-        // Ombrage : lumière au nord-ouest.
-        const hl = map.height[(y)*map.w + Math.max(0,x-1)];
-        const hu = map.height[Math.max(0,y-1)*map.w + x];
-        const hr = map.height[(y)*map.w + Math.min(map.w-1,x+1)];
-        const hd = map.height[Math.min(map.h-1,y+1)*map.w + x];
-        const slope = ((hl - hr) + (hu - hd)) * 0.5;
-        const f = clamp(1 + slope * 7.5, 0.62, 1.42);
-        r *= f; gg *= f; b *= f;
-        const alt = clamp((map.height[i] - map.sea) / Math.max(1e-6, 1-map.sea), 0, 1);
-        r = lerp(r, 255, alt*0.10); gg = lerp(gg, 255, alt*0.10); b = lerp(b, 255, alt*0.10);
-      } else if(isWater(map.biome[i]) && map.biome[i] <= B.SHALLOW){
-        const depth = clamp((map.sea - map.height[i]) / Math.max(1e-6, map.sea), 0, 1);
-        r = lerp(r, 6, depth*0.35); gg = lerp(gg, 16, depth*0.35); b = lerp(b, 40, depth*0.35);
-      }
-      const p = i*4;
-      px[p] = clamp(r,0,255); px[p+1] = clamp(gg,0,255); px[p+2] = clamp(b,0,255); px[p+3] = 255;
-    }
-  }
+/* Le relief est peint une fois pour toutes dans une image 1 px = 1 case ;
+   la caméra n'a plus qu'à en afficher le morceau qu'on regarde. */
+function bakeTerrain(map, shade){
   const off = document.createElement("canvas");
   off.width = map.w; off.height = map.h;
+  const img = off.getContext("2d").createImageData(map.w, map.h);
+  const px = img.data;
+  for(let y=0; y<map.h; y++) for(let x=0; x<map.w; x++){
+    const i = y*map.w + x;
+    const c = BIOME[map.biome[i]].color;
+    let r = c[0], gg = c[1], b = c[2];
+    if(shade && !isWater(map.biome[i])){
+      const hl = map.height[y*map.w + Math.max(0,x-1)];
+      const hu = map.height[Math.max(0,y-1)*map.w + x];
+      const hr = map.height[y*map.w + Math.min(map.w-1,x+1)];
+      const hd = map.height[Math.min(map.h-1,y+1)*map.w + x];
+      const slope = ((hl - hr) + (hu - hd)) * 0.5;
+      const f = clamp(1 + slope * 7.5, 0.62, 1.42);
+      r *= f; gg *= f; b *= f;
+      const alt = clamp((map.height[i] - map.sea) / Math.max(1e-6, 1-map.sea), 0, 1);
+      r = lerp(r, 255, alt*0.10); gg = lerp(gg, 255, alt*0.10); b = lerp(b, 255, alt*0.10);
+    } else if(isWater(map.biome[i]) && map.biome[i] <= B.SHALLOW){
+      const depth = clamp((map.sea - map.height[i]) / Math.max(1e-6, map.sea), 0, 1);
+      r = lerp(r, 6, depth*0.35); gg = lerp(gg, 16, depth*0.35); b = lerp(b, 40, depth*0.35);
+    }
+    const p = i*4;
+    px[p] = clamp(r,0,255); px[p+1] = clamp(gg,0,255); px[p+2] = clamp(b,0,255); px[p+3] = 255;
+  }
   off.getContext("2d").putImageData(img, 0, 0);
-  g.imageSmoothingEnabled = s < 5;
-  g.drawImage(off, pad, pad, map.w*s, map.h*s);
+  return off;
+}
+
+function drawWorld(map, cv, o){
+  const s = o.scale;
+  const W = Math.max(320, Math.round(o.viewW)), H = Math.max(240, Math.round(o.viewH));
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  lastWorldView = { s, pad:0, camX:o.camX, camY:o.camY };
+  const g = cv.getContext("2d");
+  const font = getComputedStyle(document.body).fontFamily;
+
+  g.fillStyle = o.parchment ? "#171208" : "#05070d";
+  g.fillRect(0, 0, W, H);
+
+  if(!map._terrain || map._terrainShade !== o.shade){
+    map._terrain = bakeTerrain(map, o.shade);
+    map._terrainShade = o.shade;
+  }
+
+  const x0 = Math.max(0, Math.floor(o.camX)), y0 = Math.max(0, Math.floor(o.camY));
+  const x1 = Math.min(map.w, Math.ceil(o.camX + W/s)), y1 = Math.min(map.h, Math.ceil(o.camY + H/s));
+
+  g.imageSmoothingEnabled = s < 3;
+  g.drawImage(map._terrain, x0, y0, x1-x0, y1-y0,
+              (x0 - o.camX)*s, (y0 - o.camY)*s, (x1-x0)*s, (y1-y0)*s);
   g.imageSmoothingEnabled = true;
 
-  const cx = x => pad + x*s + s/2;
-  const cy = y => pad + y*s + s/2;
+  g.save();
+  g.translate(-o.camX*s, -o.camY*s);
+  const cx = x => x*s + s/2, cy = y => y*s + s/2;
 
   // Trait de côte
   g.strokeStyle = "rgba(6,12,24,.75)";
   g.lineWidth = Math.max(1, s*0.16);
   g.beginPath();
-  for(let y=0;y<map.h;y++) for(let x=0;x<map.w;x++){
+  for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){
     const i = y*map.w + x;
     if(map.water[i]) continue;
-    if(x>0 && map.water[i-1]){ g.moveTo(pad+x*s, pad+y*s);       g.lineTo(pad+x*s, pad+(y+1)*s); }
-    if(x<map.w-1 && map.water[i+1]){ g.moveTo(pad+(x+1)*s, pad+y*s); g.lineTo(pad+(x+1)*s, pad+(y+1)*s); }
-    if(y>0 && map.water[i-map.w]){ g.moveTo(pad+x*s, pad+y*s);   g.lineTo(pad+(x+1)*s, pad+y*s); }
-    if(y<map.h-1 && map.water[i+map.w]){ g.moveTo(pad+x*s, pad+(y+1)*s); g.lineTo(pad+(x+1)*s, pad+(y+1)*s); }
+    if(x>0 && map.water[i-1]){ g.moveTo(x*s, y*s); g.lineTo(x*s, (y+1)*s); }
+    if(x<map.w-1 && map.water[i+1]){ g.moveTo((x+1)*s, y*s); g.lineTo((x+1)*s, (y+1)*s); }
+    if(y>0 && map.water[i-map.w]){ g.moveTo(x*s, y*s); g.lineTo((x+1)*s, y*s); }
+    if(y<map.h-1 && map.water[i+map.w]){ g.moveTo(x*s, (y+1)*s); g.lineTo((x+1)*s, (y+1)*s); }
   }
   g.stroke();
 
-  // Rivières, tracées comme des courbes plutôt que des cellules
+  // Rivières, de plus en plus larges vers l'embouchure
   g.strokeStyle = "rgba(64,146,196,.95)";
   g.lineCap = "round"; g.lineJoin = "round";
   for(const path of map.riverPaths){
     if(path.length < 4) continue;
-    // Le lit s'élargit vers l'embouchure : trois tronçons de plus en plus larges.
     for(let seg=0; seg<3; seg++){
       const a = Math.floor(path.length * seg / 3);
       const b = Math.min(path.length - 1, Math.ceil(path.length * (seg+1) / 3));
@@ -933,96 +972,100 @@ function drawWorld(map, cv, o){
   }
 
   // Routes
-  if(o.roads){
-    for(const path of map.roads){
-      g.strokeStyle = "rgba(24,16,8,.45)";
-      g.lineWidth = Math.max(1.4, s*0.34);
-      strokePath(g, path, map.w, cx, cy);
-      g.strokeStyle = "rgba(214,180,124,.9)";
-      g.lineWidth = Math.max(1, s*0.18);
-      g.setLineDash([s*0.9, s*0.7]);
-      strokePath(g, path, map.w, cx, cy);
-      g.setLineDash([]);
-    }
+  if(o.roads) for(const path of map.roads){
+    g.strokeStyle = "rgba(24,16,8,.45)";
+    g.lineWidth = Math.max(1.4, s*0.34);
+    strokePath(g, path, map.w, cx, cy);
+    g.strokeStyle = "rgba(214,180,124,.9)";
+    g.lineWidth = Math.max(1, s*0.18);
+    g.setLineDash([s*0.9, s*0.7]);
+    strokePath(g, path, map.w, cx, cy);
+    g.setLineDash([]);
   }
 
-  // Grille de repérage
   if(o.grid){
-    g.strokeStyle = "rgba(230,237,247,.13)";
-    g.lineWidth = 1;
+    g.strokeStyle = "rgba(230,237,247,.13)"; g.lineWidth = 1;
     g.beginPath();
-    for(let x=0; x<=map.w; x+=16){ g.moveTo(pad+x*s, pad); g.lineTo(pad+x*s, pad+map.h*s); }
-    for(let y=0; y<=map.h; y+=16){ g.moveTo(pad, pad+y*s); g.lineTo(pad+map.w*s, pad+y*s); }
+    for(let x=Math.floor(x0/16)*16; x<=x1; x+=16){ g.moveTo(x*s, y0*s); g.lineTo(x*s, y1*s); }
+    for(let y=Math.floor(y0/16)*16; y<=y1; y+=16){ g.moveTo(x0*s, y*s); g.lineTo(x1*s, y*s); }
     g.stroke();
   }
 
-  // Icônes
-  if(o.icons) for(const p of map.pois) drawPoi(g, cx(p.x), cy(p.y), p.kind, s);
+  // Icônes : elles gardent une taille lisible même quand on dézoome
+  const iconS = clamp(s, 7, 22);
+  if(o.icons) for(const p of map.pois){
+    if(p.x < x0-2 || p.x > x1+2 || p.y < y0-2 || p.y > y1+2) continue;
+    drawPoi(g, cx(p.x), cy(p.y), p.kind, iconS);
+  }
 
-  // Noms : placés par priorité, en évitant les chevauchements.
+  // Noms, placés sans se chevaucher
   if(o.labels){
-    const font = getComputedStyle(document.body).fontFamily;
     const rank = { capital:0, city:1, port:2, town:3, dungeon:4, ruin:5, tower:6, cave:7, shrine:8, camp:9 };
     const boxes = [];
     const free = (x, y, bw, bh) => {
-      if(x < pad || y < pad || x+bw > W-pad || y+bh > H-pad) return false;
       for(const b of boxes) if(x < b.x+b.w && x+bw > b.x && y < b.y+b.h && y+bh > b.y) return false;
       return true;
     };
     g.textBaseline = "top";
     const ordered = map.pois.slice().sort((a,b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9));
     for(const p of ordered){
+      if(p.x < x0-2 || p.x > x1+2 || p.y < y0-2 || p.y > y1+2) continue;
       const major = p.kind === "capital" || p.kind === "city" || p.kind === "town" || p.kind === "port";
       if(!major && s < 7) continue;
-      const size = Math.max(9, Math.round(s * (p.kind === "capital" ? 1.9 : major ? 1.5 : 1.25)));
+      const size = clamp(Math.round(iconS * (p.kind === "capital" ? 1.35 : major ? 1.1 : 0.95)), 10, 22);
       const label = p.kind === "capital" ? p.name.toUpperCase() : p.name;
       g.font = "600 " + size + "px " + font;
       const bw = g.measureText(label).width, bh = size*1.15;
-      const X = cx(p.x), Y = cy(p.y), gap = s*0.8;
-      const spots = [
-        [X - bw/2, Y + gap],            // dessous
-        [X - bw/2, Y - gap - bh],       // dessus
-        [X + gap,  Y - bh/2],           // droite
-        [X - gap - bw, Y - bh/2]        // gauche
-      ];
+      const X = cx(p.x), Y = cy(p.y), gap = iconS*0.8;
+      const spots = [[X - bw/2, Y + gap], [X - bw/2, Y - gap - bh],
+                     [X + gap, Y - bh/2], [X - gap - bw, Y - bh/2]];
       const spot = spots.find(sp => free(sp[0], sp[1], bw, bh));
-      if(!spot) continue;               // plutôt aucun nom qu'une bouillie illisible
+      if(!spot) continue;
       boxes.push({ x:spot[0], y:spot[1], w:bw, h:bh });
       g.textAlign = "left";
-      g.lineWidth = Math.max(2, size*0.32);
-      g.strokeStyle = "rgba(4,7,13,.88)";
+      g.lineWidth = Math.max(2, size*0.34);
+      g.strokeStyle = "rgba(4,7,13,.9)";
       g.strokeText(label, spot[0], spot[1]);
       g.fillStyle = ICON_COLOR[p.kind] || "#e6edf7";
       g.fillText(label, spot[0], spot[1]);
     }
   }
+  g.restore();
 
-  // Cadre + cartouche
+  // Cartouche, boussole et échelle, dans le plan de l'écran
   if(o.parchment){
-    g.strokeStyle = "rgba(214,180,124,.65)"; g.lineWidth = 2;
-    g.strokeRect(pad*0.45, pad*0.45, W - pad*0.9, H - pad*0.9);
-    g.strokeStyle = "rgba(214,180,124,.30)"; g.lineWidth = 1;
-    g.strokeRect(pad*0.75, pad*0.75, W - pad*1.5, H - pad*1.5);
-
+    g.strokeStyle = "rgba(214,180,124,.55)"; g.lineWidth = 2;
+    g.strokeRect(3, 3, W-6, H-6);
     const title = map.seed.toUpperCase();
-    g.font = "700 " + Math.max(11, Math.round(pad*0.62)) + "px " + getComputedStyle(document.body).fontFamily;
-    g.textAlign = "left"; g.textBaseline = "middle";
-    g.fillStyle = "rgba(214,180,124,.92)";
-    g.fillText(title, pad*1.1, pad*0.52);
-    g.textAlign = "right";
-    g.fillStyle = "rgba(214,180,124,.55)";
-    g.fillText(map.w + "×" + map.h + " · " + Math.round(map.landRatio*100) + "% de terres", W - pad*1.1, pad*0.52);
+    g.font = "700 14px " + font;
+    const tw = g.measureText(title).width;
+    g.fillStyle = "rgba(12,10,6,.78)"; g.fillRect(10, 10, tw + 18, 26);
+    g.strokeStyle = "rgba(214,180,124,.5)"; g.lineWidth = 1; g.strokeRect(10, 10, tw + 18, 26);
+    g.fillStyle = "rgba(240,214,160,.95)"; g.textAlign = "left"; g.textBaseline = "middle";
+    g.fillText(title, 19, 24);
 
-    // Rose des vents, en bas à droite
-    const rx = W - pad*1.6, ry = H - pad*1.6, rr = pad*0.72;
-    g.strokeStyle = "rgba(214,180,124,.7)"; g.lineWidth = 1.4;
+    const rx = W - 42, ry = 42, rr = 16;
+    g.fillStyle = "rgba(12,10,6,.7)"; g.beginPath(); g.arc(rx, ry, rr+7, 0, Math.PI*2); g.fill();
+    g.strokeStyle = "rgba(214,180,124,.8)"; g.lineWidth = 1.4;
     g.beginPath(); g.arc(rx, ry, rr, 0, Math.PI*2); g.stroke();
     g.beginPath();
-    g.moveTo(rx, ry-rr*1.25); g.lineTo(rx+rr*0.3, ry); g.lineTo(rx, ry+rr*1.25); g.lineTo(rx-rr*0.3, ry); g.closePath();
-    g.fillStyle = "rgba(214,180,124,.85)"; g.fill();
-    g.font = "700 " + Math.max(8, Math.round(rr*0.8)) + "px " + getComputedStyle(document.body).fontFamily;
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText("N", rx, ry - rr*1.7);
+    g.moveTo(rx, ry-rr*1.1); g.lineTo(rx+rr*0.3, ry); g.lineTo(rx, ry+rr*1.1); g.lineTo(rx-rr*0.3, ry);
+    g.closePath(); g.fillStyle = "rgba(240,214,160,.9)"; g.fill();
+    g.font = "700 10px " + font; g.textAlign = "center";
+    g.fillText("N", rx, ry - rr - 10);
+  }
+  // Échelle : une lieue ≈ 4 km, soit 1 case
+  const leagues = s > 14 ? 2 : s > 7 ? 5 : 10;
+  const bar = s*leagues;
+  if(bar < W - 120){
+    g.fillStyle = "rgba(6,8,14,.72)"; g.fillRect(10, H - 32, bar + 84, 24);
+    g.strokeStyle = "#f1e7d2"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(18, H - 16); g.lineTo(18 + bar, H - 16);
+    g.moveTo(18, H - 20); g.lineTo(18, H - 12);
+    g.moveTo(18 + bar, H - 20); g.lineTo(18 + bar, H - 12); g.stroke();
+    g.fillStyle = "#f1e7d2"; g.font = "600 11px " + font;
+    g.textAlign = "left"; g.textBaseline = "middle";
+    g.fillText(leagues * 4 + " km", 24 + bar, H - 16);
   }
 }
 
@@ -1358,9 +1401,15 @@ const TILE = [
   { key:"PLANK",   name:"Platelage",color:"#9b7346", group:2 },
   { key:"MOSS",    name:"Mousse",   color:"#5c7a3c", group:0 },
   { key:"ICE",     name:"Glace",    color:"#c6dde9", group:5 },
-  { key:"SAND_D",  name:"Sable +",  color:"#b59a68", group:0 }
+  { key:"SAND_D",  name:"Sable +",  color:"#b59a68", group:0 },
+  { key:"DEBRIS",  name:"Éboulement",color:"#544b41", group:9 },
+  { key:"CHASM",   name:"Gouffre",   color:"#090b10", group:10 }
 ];
 GT.WALL_A = 15; GT.CLAY = 16; GT.PLANK = 17; GT.MOSS = 18; GT.ICE = 19; GT.SAND_D = 20;
+GT.DEBRIS = 21; GT.CHASM = 22;
+/* Ce qui arrête les pas, et ce qui arrête le regard. */
+const BLOCKS_MOVE = t => t === GT.WALL_W || t === GT.WALL_S || t === GT.WALL_A
+                      || t === GT.VOID || t === GT.DEBRIS || t === GT.CHASM;
 const SOLID = t => t === GT.WALL_W || t === GT.WALL_S || t === GT.WALL_A || t === GT.VOID;
 const IS_WALL = t => t === GT.WALL_W || t === GT.WALL_S || t === GT.WALL_A;
 const INK   = "#241c14";
@@ -1516,7 +1565,12 @@ const OBJS = {
     g.fillRect(-s*0.5,-s*0.1,s,s*0.08); g.fillRect(-s*0.5,s*0.06,s,s*0.08);
     for(const x of [-0.38,0,0.38]){ g.fillRect(x*s-s*0.05,-s*0.26,s*0.1,s*0.5); g.strokeRect(x*s-s*0.05,-s*0.26,s*0.1,s*0.5); }
   }},
-  door: { name:"Porte", cat:"structure", draw(g,s){
+  door: { name:"Porte", cat:"structure", draw(g,s,o){
+    if(o && o.open){                                   // battant ouvert, plaqué sur le côté
+      g.fillStyle = "#8a6234"; g.fillRect(-s*0.5,-s*0.42,s*0.16,s*0.84);
+      inkStroke(g,s,0.045); g.strokeRect(-s*0.5,-s*0.42,s*0.16,s*0.84);
+      return;
+    }
     g.fillStyle = "#a3743f"; g.fillRect(-s*0.5,-s*0.18,s,s*0.36); inkStroke(g,s); g.strokeRect(-s*0.5,-s*0.18,s,s*0.36);
     g.fillStyle = "#e0c064"; g.beginPath(); g.arc(s*0.3,0,s*0.06,0,Math.PI*2); g.fill();
   }},
@@ -2019,16 +2073,73 @@ const HOUSE_KITS = {
   entrepôt:["crate","crate","barrel","barrel","sack","cart"]
 };
 
+/* Relie au réseau principal tout quartier qui s'en trouverait isolé :
+   on remonte le chemin le plus court à travers les murs et on le perce. */
+function repairConnectivity(site, pathTile){
+  const w = site.w, h = site.h, n = w*h;
+  const walk = i => !BLOCKS_MOVE(site.ground[i]);
+  const comp = new Int32Array(n).fill(-1);
+  let bestId = -1, bestN = 0, id = 0;
+  for(let i=0;i<n;i++){
+    if(!walk(i) || comp[i] >= 0) continue;
+    const stack = [i]; comp[i] = id; let count = 1;
+    while(stack.length){
+      const j = stack.pop(), x = j % w;
+      for(const k of [j-1, j+1, j-w, j+w]){
+        if(k < 0 || k >= n || comp[k] >= 0 || !walk(k)) continue;
+        if(Math.abs((k % w) - x) > 1) continue;
+        comp[k] = id; count++; stack.push(k);
+      }
+    }
+    if(count > bestN){ bestN = count; bestId = id; }
+    id++;
+  }
+  if(id <= 1) return 0;
+
+  // Parcours en largeur depuis le réseau principal, murs compris.
+  const prev = new Int32Array(n).fill(-1);
+  const seen = new Uint8Array(n);
+  let frontier = [];
+  for(let i=0;i<n;i++) if(comp[i] === bestId){ seen[i] = 1; frontier.push(i); }
+  while(frontier.length){
+    const next = [];
+    for(const i of frontier){
+      const x = i % w;
+      for(const k of [i-1, i+1, i-w, i+w]){
+        if(k < 0 || k >= n || seen[k]) continue;
+        if(Math.abs((k % w) - x) > 1) continue;
+        if(site.ground[k] === GT.VOID) continue;
+        seen[k] = 1; prev[k] = i; next.push(k);
+      }
+    }
+    frontier = next;
+  }
+
+  const done = new Set([bestId]);
+  let opened = 0;
+  for(let i=0;i<n;i++){
+    if(comp[i] < 0 || done.has(comp[i])) continue;
+    done.add(comp[i]);
+    let cur = i, guard = 0;
+    while(cur >= 0 && comp[cur] !== bestId && guard++ < 4000){
+      if(!walk(cur)) site.ground[cur] = pathTile;
+      cur = prev[cur];
+    }
+    opened++;
+  }
+  return opened;
+}
+
 /* ── Villages, cités et capitales ───────────────────────────── */
 function genSettlement(poi, biomeKey, rng){
   const R = REGIONS[regionOf(biomeKey)];
   const rank = poi.kind === "capital" ? 3 : poi.kind === "city" ? 2 : poi.kind === "port" ? 1.5 : 1;
-  const span = { 3:[104,76], 2:[80,58], 1.5:[64,46], 1:[52,38] }[rank];
+  const span = { 3:[178,126], 2:[122,88], 1.5:[92,66], 1:[62,46] }[rank];
 
   // Aucune carte n'a les mêmes proportions que la précédente.
   const ar = 0.78 + rng()*0.55;
-  const w = clamp(Math.round(span[0]*ar), 34, 132);
-  const h = clamp(Math.round(span[1]/ar*1.02), 26, 96);
+  const w = clamp(Math.round(span[0]*ar), 34, 220);
+  const h = clamp(Math.round(span[1]/ar*1.02), 26, 160);
   const site = makeSite(w, h, R.base);
   const port = poi.kind === "port";
 
@@ -2181,8 +2292,36 @@ function genSettlement(poi, biomeKey, rng){
         continue;
       }
       site.ground[y*w + x] = wallTile;
+      // Une muraille d'une seule case ne se lit pas : on l'épaissit vers l'extérieur.
+      for(const [ox, oy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx2 = x+ox, ny2 = y+oy;
+        if(nx2<1 || ny2<1 || nx2>=w-1 || ny2>=h-1) continue;
+        if(ringInside(nx2, ny2)) continue;
+        if(site.ground[ny2*w + nx2] === GT.WATER) continue;
+        site.ground[ny2*w + nx2] = wallTile;
+      }
       wallCells.push([x,y]);
     }
+    // L'épaississement peut reboucher une porte : on reperce chaque passage.
+    for(const [gx, gy] of gates){
+      const ang = Math.atan2(gy - ccy, gx - ccx);
+      // On perce vers l'extérieur jusqu'à déboucher franchement hors de la muraille.
+      let clearRun = 0;
+      for(let t=-3; t<=14; t++){
+        const px2 = Math.round(gx + Math.cos(ang)*t), py2 = Math.round(gy + Math.sin(ang)*t);
+        if(px2<1 || py2<1 || px2>=w-1 || py2>=h-1) break;
+        if(IS_WALL(site.ground[py2*w + px2])){ site.ground[py2*w + px2] = roadTile; clearRun = 0; }
+        else if(t > 0 && ++clearRun >= 2) break;
+      }
+      // Une porte en diagonale ne se franchit pas : on élargit d'une case.
+      for(const [ox, oy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const px2 = gx + ox, py2 = gy + oy;
+        if(px2<1 || py2<1 || px2>=w-1 || py2>=h-1) continue;
+        const inSide = Math.hypot((px2-ccx)/rx, (py2-ccy)/ry) < 0.80 + bulge(px2, py2);
+        if(inSide && IS_WALL(site.ground[py2*w + px2])) site.ground[py2*w + px2] = roadTile;
+      }
+    }
+
     // Tours régulièrement espacées sur la muraille.
     for(let k=0;k<wallCells.length;k+=Math.max(8, Math.round(wallCells.length/ (rank>=3?10:6)))){
       const [tx, ty] = wallCells[k];
@@ -2310,7 +2449,198 @@ function genSettlement(poi, biomeKey, rng){
     : d < 0.8 ? ["maison","maison","échoppe","forge","taverne"]
               : ["maison","maison","entrepôt","forge"];
 
-  const cap = rank >= 3 ? 150 : rank >= 2 ? 95 : rank >= 1.5 ? 55 : 38;
+  /* Emplacement libre pour un monument, cherché dans une couronne donnée. */
+  function slot(bw, bh, near, far){
+    for(let attempt=0; attempt<400; attempt++){
+      const bx = randInt(rng, 2, Math.max(3, w-bw-3)), by = randInt(rng, 2, Math.max(3, h-bh-3));
+      const d = centerDist(bx + bw/2, by + bh/2);
+      if(d < near || d > far) continue;
+      if(!freeFor(bx, by, bw, bh)) continue;
+      return [bx, by];
+    }
+    return null;
+  }
+  const solid = (x, y, bw, bh, tile) => {
+    for(let j=y;j<y+bh;j++) for(let i=x;i<x+bw;i++){
+      if(i<0||j<0||i>=w||j>=h) continue;
+      site.ground[j*w+i] = tile;
+    }
+  };
+
+  /* La cathédrale : nef, bas-côtés, chœur et deux tours en façade. */
+  function cathedral(){
+    const bw = randInt(rng, 15, 21), bh = randInt(rng, 22, 30);
+    const at = slot(bw, bh, 0.1, 0.55); if(!at) return;
+    const [x, y] = at;
+    solid(x, y, bw, bh, GT.WALL_S);
+    solid(x+1, y+1, bw-2, bh-2, GT.STONE);
+    const nav = x + (bw>>1);
+    for(let j=y+2;j<y+bh-3;j++) site.ground[j*w + nav] = GT.CARPET;
+    for(let j=y+4;j<y+bh-5;j+=3) for(const sx of [-3, 3]){
+      addObj(site, "pillar", nav + sx + 0.5, j + 0.5);
+      addObj(site, "chair", nav + sx + (sx < 0 ? -2 : 2) + 0.5, j + 0.5);
+    }
+    addObj(site, "altar", nav + 0.5, y + 2.5);
+    addObj(site, "brazier", nav - 2.5, y + 2.5);
+    addObj(site, "brazier", nav + 3.5, y + 2.5);
+    for(const tx of [x, x+bw-4]){                       // clochers
+      solid(tx, y+bh-4, 4, 4, GT.WALL_S);
+      solid(tx+1, y+bh-3, 2, 2, GT.STONE);
+      addObj(site, "banner", tx + 2, y + bh - 2);
+    }
+    site.ground[(y+bh-1)*w + nav] = GT.STONE;           // portail
+    addObj(site, "door", nav + 0.5, y + bh - 0.5);
+    built.push({ x, y, w:bw, h:bh, kit:"cathédrale" });
+  }
+
+  /* Le château : enceinte, cour, donjon et tours d'angle. */
+  function castle(){
+    const bw = randInt(rng, 26, 34), bh = randInt(rng, 22, 28);
+    const at = slot(bw, bh, 0.15, 0.62); if(!at) return;
+    const [x, y] = at;
+    solid(x, y, bw, bh, GT.WALL_S);
+    solid(x+2, y+2, bw-4, bh-4, GT.DIRT);               // cour intérieure
+    for(const [tx,ty] of [[x,y],[x+bw-5,y],[x,y+bh-5],[x+bw-5,y+bh-5]]){
+      solid(tx, ty, 5, 5, GT.WALL_S);
+      for(let j=ty;j<ty+5;j++) for(let i=tx;i<tx+5;i++)
+        if(Math.hypot(i-tx-2, j-ty-2) < 1.7) site.ground[j*w+i] = GT.STONE;
+      addObj(site, "banner", tx + 2.5, ty + 2.5);
+      addObj(site, "mob_garde", tx + 2.5, ty + 3.5);
+    }
+    const kw = Math.round(bw*0.42), kh = Math.round(bh*0.45);
+    const kx = x + ((bw-kw)>>1), ky = y + 4;
+    solid(kx, ky, kw, kh, GT.WALL_S);
+    solid(kx+1, ky+1, kw-2, kh-2, GT.STONE);
+    for(const rm of partition(kx+1, ky+1, kw-2, kh-2, rng, 2)){
+      addObj(site, pick(rng, ["table","bookshelf","bed","chest","rug","banner"]),
+             rm.x + rm.w/2, rm.y + rm.h/2);
+    }
+    addObj(site, "throne", kx + kw/2, ky + 1.5);
+    site.ground[(ky+kh-1)*w + (kx + (kw>>1))] = GT.STONE;
+    addObj(site, "door", kx + (kw>>1) + 0.5, ky + kh - 0.5);
+    const gx = x + (bw>>1);                              // châtelet d'entrée
+    for(let j=y+bh-2;j<y+bh;j++) site.ground[j*w + gx] = GT.DIRT;
+    addObj(site, "door", gx + 0.5, y + bh - 0.5);
+    addObj(site, "mob_garde", gx - 1.5, y + bh - 2.5);
+    addObj(site, "well", x + 4.5, y + bh - 5.5);
+    addObj(site, "cart", x + bw - 6.5, y + bh - 6.5);
+    built.push({ x, y, w:bw, h:bh, kit:"château" });
+  }
+
+  /* La halle : un grand toit sur colonnes, ouvert sur la place. */
+  function marketHall(){
+    const bw = randInt(rng, 16, 22), bh = randInt(rng, 10, 14);
+    const at = slot(bw, bh, 0.05, 0.4); if(!at) return;
+    const [x, y] = at;
+    solid(x, y, bw, bh, GT.STONE);
+    for(let i=x;i<x+bw;i+=3) for(const j of [y, y+bh-1]) addObj(site, "pillar", i + 0.5, j + 0.5);
+    for(let k=0;k<10;k++){
+      const sx = x + randInt(rng, 1, bw-2), sy = y + randInt(rng, 1, bh-2);
+      addObj(site, pick(rng, ["table","counter","crate","sack","pot","barrel","haystack"]), sx + 0.5, sy + 0.5,
+             rng() < 0.5 ? 0 : Math.PI/2);
+    }
+    for(let k=0;k<4;k++) addObj(site, "mob_villageois",
+      x + randInt(rng,1,bw-2) + 0.5, y + randInt(rng,1,bh-2) + 0.5);
+    built.push({ x, y, w:bw, h:bh, kit:"halle" });
+  }
+
+  /* Caserne : dortoirs, râteliers et cour d'exercice. */
+  function barracks(){
+    const bw = randInt(rng, 14, 18), bh = randInt(rng, 10, 13);
+    const at = slot(bw, bh, 0.2, 0.75); if(!at) return;
+    const [x, y] = at;
+    solid(x, y, bw, bh, R.rich);
+    solid(x+1, y+1, bw-2, bh-2, GT.STONE);
+    for(let j=y+2;j<y+bh-2;j+=2) for(let i=x+2;i<x+bw-2;i+=3)
+      addObj(site, "bed", i + 0.5, j + 0.5, Math.PI/2);
+    addObj(site, "rack", x + bw - 2.5, y + 1.5);
+    addObj(site, "rack", x + bw - 2.5, y + 2.5);
+    addObj(site, "mob_garde", x + 2.5, y + bh - 2.5);
+    addObj(site, "mob_garde", x + 4.5, y + bh - 2.5);
+    site.ground[(y+bh-1)*w + x + 2] = GT.STONE;
+    addObj(site, "door", x + 2.5, y + bh - 0.5);
+    built.push({ x, y, w:bw, h:bh, kit:"caserne" });
+  }
+
+  /* Cimetière : tombes alignées, chapelle et grille. */
+  function graveyard(){
+    const bw = randInt(rng, 12, 18), bh = randInt(rng, 10, 14);
+    const at = slot(bw, bh, 0.5, 1.0); if(!at) return;
+    const [x, y] = at;
+    for(let j=y;j<y+bh;j++) for(let i=x;i<x+bw;i++) site.ground[j*w+i] = R.base2;
+    for(let j=y+1;j<y+bh-1;j+=2) for(let i=x+1;i<x+bw-1;i+=2)
+      if(rng() < 0.75) addObj(site, "grave", i + 0.5, j + 0.5);
+    for(let i=x;i<x+bw;i++){ addObj(site, "fence", i + 0.5, y - 0.5); addObj(site, "fence", i + 0.5, y + bh - 0.5); }
+    solid(x+1, y+1, 4, 4, R.rich);
+    solid(x+2, y+2, 2, 2, GT.STONE);
+    addObj(site, "altar", x + 3, y + 3);
+    if(rng() < 0.4) addObj(site, "mob_squelette", x + bw - 3.5, y + bh - 3.5);
+    built.push({ x, y, w:bw, h:bh, kit:"cimetière" });
+  }
+
+  /* Thermes : bassins et colonnades. */
+  function baths(){
+    const bw = randInt(rng, 12, 16), bh = randInt(rng, 10, 13);
+    const at = slot(bw, bh, 0.15, 0.6); if(!at) return;
+    const [x, y] = at;
+    solid(x, y, bw, bh, R.rich);
+    solid(x+1, y+1, bw-2, bh-2, GT.CLAY);
+    for(let j=y+3;j<y+bh-3;j++) for(let i=x+3;i<x+bw-3;i++) site.ground[j*w+i] = GT.WATER;
+    for(const [px,py] of [[x+2,y+2],[x+bw-3,y+2],[x+2,y+bh-3],[x+bw-3,y+bh-3]])
+      addObj(site, "pillar", px + 0.5, py + 0.5);
+    site.ground[(y+bh-1)*w + x + (bw>>1)] = GT.CLAY;
+    addObj(site, "door", x + (bw>>1) + 0.5, y + bh - 0.5);
+    built.push({ x, y, w:bw, h:bh, kit:"thermes" });
+  }
+
+  /* Arène : ovale de sable cerné de gradins. */
+  function arena(){
+    const bw = randInt(rng, 20, 26), bh = randInt(rng, 16, 20);
+    const at = slot(bw, bh, 0.3, 0.85); if(!at) return;
+    const [x, y] = at;
+    const cx0 = x + bw/2, cy0 = y + bh/2;
+    for(let j=y;j<y+bh;j++) for(let i=x;i<x+bw;i++){
+      const d = Math.hypot((i-cx0)/(bw/2), (j-cy0)/(bh/2));
+      if(d > 1) continue;
+      site.ground[j*w+i] = d > 0.78 ? GT.WALL_S : d > 0.66 ? GT.STONE : GT.SAND;
+    }
+    site.ground[Math.round(cy0)*w + Math.round(x + 0.12*bw)] = GT.SAND;
+    addObj(site, "mob_troll", cx0, cy0 - 1);
+    addObj(site, "mob_garde", cx0 - 3, cy0 + 2);
+    addObj(site, "bones", cx0 + 3, cy0 + 2);
+    built.push({ x, y, w:bw, h:bh, kit:"arène" });
+  }
+
+  /* Jardins : verdure, bassin, haies et bancs. */
+  function gardens(){
+    const bw = randInt(rng, 12, 18), bh = randInt(rng, 10, 14);
+    const at = slot(bw, bh, 0.2, 0.8); if(!at) return;
+    const [x, y] = at;
+    for(let j=y;j<y+bh;j++) for(let i=x;i<x+bw;i++) site.ground[j*w+i] = R.base;
+    for(let j=y+3;j<y+bh-3;j++) for(let i=x+bw/2-2;i<x+bw/2+2;i++) site.ground[j*w+(i|0)] = GT.WATER;
+    for(let i=x;i<x+bw;i++){ addObj(site, "bush", i + 0.5, y + 0.5); addObj(site, "bush", i + 0.5, y + bh - 0.5); }
+    for(let k=0;k<6;k++) addObj(site, "flowers", x + randInt(rng,1,bw-2) + 0.5, y + randInt(rng,1,bh-2) + 0.5);
+    for(let k=0;k<3;k++) addObj(site, R.tree, x + randInt(rng,1,bw-2) + 0.5, y + randInt(rng,1,bh-2) + 0.5, 0, 1.6);
+    addObj(site, "well", x + bw/2, y + bh/2);
+    built.push({ x, y, w:bw, h:bh, kit:"jardins" });
+  }
+
+  if(rank >= 3){ castle(); cathedral(); marketHall(); barracks(); arena(); gardens(); graveyard();
+                 if(rng() < 0.7) baths();
+                 if(rng() < 0.6) marketHall();
+                 landmark(randInt(rng,12,16), randInt(rng,9,12), "manoir", R.rich, R.floor);
+                 landmark(randInt(rng,12,15), 7, "entrepôt", R.wall, R.floor); }
+  else if(rank >= 2){ cathedral(); marketHall(); barracks(); gardens();
+                      if(rng() < 0.6) graveyard();
+                      if(rng() < 0.5) baths();
+                      landmark(randInt(rng,11,14), randInt(rng,8,11), "manoir", R.rich, GT.STONE); }
+  else if(rank >= 1.5){ marketHall(); graveyard();
+                        landmark(randInt(rng,10,13), 6, "entrepôt", R.wall, R.floor); }
+  else { if(rng() < 0.6) graveyard();
+         landmark(randInt(rng,9,12), randInt(rng,7,9), "temple", R.rich, GT.STONE); }
+
+
+  const cap = rank >= 3 ? 420 : rank >= 2 ? 220 : rank >= 1.5 ? 95 : 45;
   for(const [rx0, ry0] of roadList){
     if(built.length >= cap) break;
     const d = centerDist(rx0, ry0);
@@ -2377,23 +2707,6 @@ function genSettlement(poi, biomeKey, rng){
     }
     return null;
   }
-  if(rank >= 3){
-    const keep = landmark(randInt(rng,16,20), randInt(rng,12,15), "manoir", GT.WALL_S, GT.STONE);
-    if(keep){                                   // tours d'angle du château
-      for(const [tx,ty] of [[keep.x,keep.y],[keep.x+keep.w-3,keep.y],
-                            [keep.x,keep.y+keep.h-3],[keep.x+keep.w-3,keep.y+keep.h-3]]){
-        for(let j=ty;j<ty+3;j++) for(let i=tx;i<tx+3;i++){
-          if(i<0||j<0||i>=w||j>=h) continue;
-          site.ground[j*w+i] = Math.hypot(i-tx-1, j-ty-1) < 1.2 ? GT.STONE : GT.WALL_S;
-        }
-        addObj(site, "banner", tx + 1.5, ty + 1.5);
-      }
-      addObj(site, "throne", keep.x + keep.w/2, keep.y + 1.5);
-    }
-  }
-  if(rank >= 2) landmark(randInt(rng,11,14), randInt(rng,8,11), "temple", R.rich, GT.STONE);
-  if(rank >= 1.5) landmark(randInt(rng,10,13), 6, "entrepôt", R.wall, R.floor);
-
   /* 6. Le port : quais, entrepôts et bateaux. */
   if(port){
     let docks = 0;
@@ -2450,6 +2763,9 @@ function genSettlement(poi, biomeKey, rng){
              : type === "palm" ? 1.4 + rng()*0.4 : 1;
     addObj(site, type, c[0] + 0.5, c[1] + 0.5, rng()*Math.PI, sc);
   }
+  /* 7 bis. Aucun quartier ne doit rester coupé du reste : on perce ce qu'il faut. */
+  repairConnectivity(site, roadTile);
+
   /* 8. Les étages : les bâtiments assez grands ont un niveau au-dessus. */
   const upper = built.filter(b => b.w*b.h >= 32);
   if(upper.length){
@@ -2636,7 +2952,17 @@ function lairTower(w, h, rng, R, floor){
   const coreDoorA = floor * 1.3;
   const cdx = Math.round(cx + Math.cos(coreDoorA)*(core - 0.5));
   const cdy = Math.round(cy + Math.sin(coreDoorA)*(core - 0.5));
-  ground[cdy*w + cdx] = GT.STONE; doors.push({ x:cdx, y:cdy });
+  // Une ouverture de deux cases : sur un mur en escalier, une seule case
+  // ne laisserait qu'un passage en diagonale, donc infranchissable.
+  const punch = (px, py) => {
+    for(let j=py-1;j<=py+1;j++) for(let i=px-1;i<=px+1;i++){
+      if(i<1||j<1||i>=w-1||j>=h-1) continue;
+      if(Math.abs(i-px) + Math.abs(j-py) > 1) continue;
+      if(ground[j*w+i] === GT.WALL_S) ground[j*w+i] = GT.STONE;
+    }
+    ground[py*w + px] = GT.STONE;
+  };
+  punch(cdx, cdy); doors.push({ x:cdx, y:cdy });
 
   // Cloisons radiales pleines, du puits jusqu'au mur extérieur
   for(let k=0;k<slices;k++){
@@ -2649,7 +2975,7 @@ function lairTower(w, h, rng, R, floor){
     // Porte entre deux chambres voisines
     const td = core + (rad - core)*0.55;
     const dx = Math.round(cx + Math.cos(a0)*td), dy = Math.round(cy + Math.sin(a0)*td);
-    if(dx>1 && dy>1 && dx<w-1 && dy<h-1){ ground[dy*w+dx] = GT.STONE; doors.push({ x:dx, y:dy }); }
+    if(dx>1 && dy>1 && dx<w-1 && dy<h-1){ punch(dx, dy); doors.push({ x:dx, y:dy }); }
     // La chambre occupe le secteur entre deux cloisons
     const am = a0 + Math.PI/slices;
     const rx = Math.round(cx + Math.cos(am)*(core + (rad-core)*0.5));
@@ -2812,6 +3138,108 @@ const LAIR_BOSS = {
   cave:"troll", crypt:"liche", mine:"golem", tower:"sorciere", temple:"demon", ruin:"chevalier"
 };
 
+/* ── Obstacles : ce qui force à faire le tour ──────────────────
+   Un passage n'est bouché que si un autre chemin subsiste : on
+   vérifie la connexité avant de valider chaque éboulement.      */
+function reachable(site, from){
+  const w = site.w, h = site.h;
+  const seen = new Uint8Array(w*h);
+  const stack = [from];
+  seen[from] = 1;
+  let n = 1;
+  while(stack.length){
+    const i = stack.pop();
+    const x = i % w;
+    for(const j of [i-1, i+1, i-w, i+w]){
+      if(j < 0 || j >= w*h || seen[j]) continue;
+      if(Math.abs((j % w) - x) > 1) continue;
+      if(BLOCKS_MOVE(site.ground[j])) continue;
+      seen[j] = 1; n++; stack.push(j);
+    }
+  }
+  return { n, seen };
+}
+const reachableCount = (site, from) => reachable(site, from).n;
+function addObstacles(site, rng, flavour){
+  const w = site.w, h = site.h;
+  // On raisonne sur la composante principale : les ruines ont des poches
+  // décoratives isolées qui fausseraient le test de connexité.
+  const visited = new Uint8Array(w*h);
+  let start = -1, bestN = 0;
+  for(let i=0;i<w*h;i++){
+    if(visited[i] || BLOCKS_MOVE(site.ground[i])) continue;
+    const r = reachable(site, i);
+    for(let j=0;j<r.seen.length;j++) if(r.seen[j]) visited[j] = 1;
+    if(r.n > bestN){ bestN = r.n; start = i; }
+  }
+  if(start < 0) return;
+  let base = reachable(site, start);
+
+  // Un barrage traverse le passage de part en part, quelle que soit sa largeur.
+  const barrier = (i, vertical) => {
+    const cells = [i];
+    const step = vertical ? w : 1;
+    for(const dir of [-1, 1]){
+      let j = i;
+      for(let k=0;k<4;k++){
+        j += dir*step;
+        if(j < 0 || j >= w*h) break;
+        if(!vertical && Math.abs((j % w) - (i % w)) > 4) break;
+        if(BLOCKS_MOVE(site.ground[j])) break;
+        cells.push(j);
+      }
+    }
+    return cells.length <= 7 ? cells : null;      // au-delà, c'est une salle, pas un passage
+  };
+
+  const spots = [];
+  for(let y=2;y<h-2;y++) for(let x=2;x<w-2;x++){
+    const i = y*w + x;
+    if(BLOCKS_MOVE(site.ground[i])) continue;
+    if(!base.seen[i]) continue;
+    spots.push(i);
+  }
+  spots.sort(() => rng() - 0.5);
+
+  const wanted = flavour === "cave" ? randInt(rng, 2, 5)
+               : flavour === "ruin" ? randInt(rng, 3, 6)
+               : flavour === "mine" ? randInt(rng, 3, 6)
+               : randInt(rng, 2, 5);
+  let placed = 0;
+  for(const i of spots){
+    if(placed >= wanted) break;
+    const vertical = rng() < 0.5;
+    const cells = barrier(i, vertical);
+    if(!cells) continue;
+    if(cells.some(j => site.objects.some(o => o.type === "stairs"
+        && Math.floor(o.x) === (j % w) && Math.floor(o.y) === ((j/w)|0)))) continue;
+    const kind = rng() < (flavour === "mine" || flavour === "cave" ? 0.72 : 0.55) ? GT.DEBRIS : GT.CHASM;
+    const before = cells.map(j => site.ground[j]);
+    for(const j of cells) site.ground[j] = kind;
+
+    // On n'accepte le barrage que si tout le reste demeure accessible en contournant.
+    let from = -1;
+    for(let j=0;j<w*h;j++) if(base.seen[j] && !BLOCKS_MOVE(site.ground[j])){ from = j; break; }
+    const after = from < 0 ? { n:-1 } : reachable(site, from);
+    if(after.n !== base.n - cells.length){
+      cells.forEach((j, k) => { site.ground[j] = before[k]; });
+      continue;
+    }
+    base = after; placed++;
+    if(kind === GT.DEBRIS)
+      for(const j of cells) if(rng() < 0.6)
+        addObj(site, rng() < 0.5 ? "rock" : "stalagmite", (j % w) + 0.5, ((j/w)|0) + 0.5, rng()*3);
+  }
+
+  // Quelques barricades : franchissables, mais il faut s'en occuper.
+  for(let k=0; k<randInt(rng, 0, 3); k++){
+    const i = pick(rng, spots);
+    if(i == null || BLOCKS_MOVE(site.ground[i])) continue;
+    addObj(site, rng() < 0.5 ? "crate" : "rack", (i % w) + 0.5, ((i/w)|0) + 0.5);
+  }
+  site.obstacles = placed;
+}
+
 /* Assemblage d'un repaire, avec ses étages. */
 function genLair(poi, seedStr, rng, biomeKey){
   const R = REGIONS[regionOf(biomeKey)];
@@ -2917,6 +3345,7 @@ function genLair(poi, seedStr, rng, biomeKey){
       }
       if(cells.length){ const [a,b2] = cells.pop(); addObj(site, "chest", a + 0.5, b2 + 0.5); }
     }
+    addObstacles(site, rng, flavour);
     site.levels[site.level].rooms = rooms.length;
   }
   useLevel(site, 0);
@@ -2935,6 +3364,121 @@ function genSite(poi, worldSeed, index, worldBiomeKey, variant){
   else site = genLair(poi, seedStr, rng, worldBiomeKey);
   site.name = poi.name; site.kind = poi.kind; site.seed = seedStr;
   return site;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Champ de vision : ce qu'un personnage voit réellement d'où il est.
+   Ombres portées par récursion sur les huit octants — les murs
+   projettent une vraie ombre, on ne voit pas à travers.
+   ══════════════════════════════════════════════════════════════ */
+const OCTANTS = [
+  [ 1, 0, 0, 1], [ 0, 1, 1, 0], [ 0,-1, 1, 0], [-1, 0, 0, 1],
+  [-1, 0, 0,-1], [ 0,-1,-1, 0], [ 0, 1,-1, 0], [ 1, 0, 0,-1]
+];
+function castLight(cx, cy, row, start, end, radius, xx, xy, yx, yy, opaque, mark, w, h){
+  if(start < end) return;
+  const r2 = radius*radius;
+  let newStart = start;
+  for(let j=row; j<=radius; j++){
+    const dy = -j;
+    let blocked = false;
+    for(let dx=-j; dx<=0; dx++){
+      const lSlope = (dx - 0.5) / (dy + 0.5);
+      const rSlope = (dx + 0.5) / (dy - 0.5);
+      if(start < rSlope) continue;
+      if(end > lSlope) break;
+      const X = cx + dx*xx + dy*xy, Y = cy + dx*yx + dy*yy;
+      if(X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      if(dx*dx + dy*dy <= r2) mark(X, Y);
+      const solid = opaque(X, Y);
+      if(blocked){
+        if(solid){ newStart = rSlope; continue; }
+        blocked = false; start = newStart;
+      } else if(solid && j < radius){
+        blocked = true;
+        castLight(cx, cy, j+1, start, lSlope, radius, xx, xy, yx, yy, opaque, mark, w, h);
+        newStart = rSlope;
+      }
+    }
+    if(blocked) break;
+  }
+}
+
+const LIGHTS = {
+  day:     { bright: 999, dim: 999 },
+  torch:   { bright: 4,  dim: 8  },     // 6 m vif, 12 m faible
+  lantern: { bright: 6,  dim: 12 },
+  dark:    { bright: 12, dim: 12 },
+  blind:   { bright: 2,  dim: 3  }
+};
+const LAMP_TYPES = { campfire:6, hearth:5, brazier:5, torch:4, forge:5 };
+
+/* Rend { vis, bright } : ce qui est dans la ligne de vue, et à quel point c'est éclairé. */
+function computeVision(site, viewers, lightKey, useLamps){
+  const w = site.w, h = site.h, n = w*h;
+  const vis = new Uint8Array(n);
+  const bright = new Float32Array(n);
+  const L = LIGHTS[lightKey] || LIGHTS.torch;
+  const sightRange = Math.min(60, Math.max(L.dim, lightKey === "day" ? 60 : L.dim + 2));
+
+  const closed = new Set();
+  for(const ob of site.objects)
+    if(ob.type === "door" && !ob.open) closed.add(Math.floor(ob.x) + "," + Math.floor(ob.y));
+  const opaque = (x, y) => {
+    const t = site.ground[y*w + x];
+    return IS_WALL(t) || t === GT.VOID || t === GT.DEBRIS || closed.has(x + "," + y);
+  };
+
+  const mark = (x, y) => { vis[y*w + x] = 1; };
+  for(const [vx, vy] of viewers){
+    if(vx < 0 || vy < 0 || vx >= w || vy >= h) continue;
+    vis[vy*w + vx] = 1;
+    for(const [xx, xy, yx, yy] of OCTANTS)
+      castLight(vx, vy, 1, 1.0, 0.0, sightRange, xx, xy, yx, yy, opaque, mark, w, h);
+  }
+
+  // Éclairage : le porteur de lumière, puis les foyers du décor qu'on voit.
+  const sources = viewers.map(v => [v[0], v[1], L.bright, L.dim]);
+  if(useLamps) for(const ob of site.objects){
+    const r = LAMP_TYPES[ob.type];
+    if(!r) continue;
+    const lx = Math.floor(ob.x), ly = Math.floor(ob.y);
+    if(lx < 0 || ly < 0 || lx >= w || ly >= h) continue;
+    if(!vis[ly*w + lx]) continue;                     // une torche derrière un mur n'éclaire pas la pièce d'à côté
+    sources.push([lx, ly, r*0.6, r]);
+  }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i = y*w + x;
+    if(!vis[i]) continue;
+    let best = 0;
+    for(const [sx, sy, br, dim] of sources){
+      const d = Math.hypot(x - sx, y - sy);
+      const v = d <= br ? 1 : d >= dim ? 0 : 1 - (d - br) / Math.max(0.001, dim - br) * 0.75;
+      if(v > best) best = v;
+    }
+    bright[i] = best;
+    if(best <= 0.02) vis[i] = 0;                      // dans le noir complet, on ne voit rien
+  }
+  return { vis, bright };
+}
+
+/* Les yeux du groupe : le marqueur, et tout héros posé sur le plan. */
+function viewersOf(level, site){
+  const list = [];
+  if(level.party) list.push(level.party);
+  for(const ob of site.objects)
+    if(ob.type === "mob_hero" || ob.type === "hero") list.push([Math.floor(ob.x), Math.floor(ob.y)]);
+  return list;
+}
+/* Une case libre pour poser le groupe au départ. */
+function defaultParty(site){
+  const stair = site.objects.find(o => o.type === "stairs");
+  if(stair) return [Math.floor(stair.x), Math.floor(stair.y)];
+  for(let y=0;y<site.h;y++) for(let x=0;x<site.w;x++){
+    const t = site.ground[y*site.w + x];
+    if(!BLOCKS_MOVE(t) && t !== GT.WATER) return [x, y];
+  }
+  return [0, 0];
 }
 
 /* ── Rendu du plan, à travers une caméra ─────────────────────── */
@@ -2998,6 +3542,18 @@ function drawSite(site, cv, o){
     } else if(t === GT.ROCK){
       g.fillStyle = "rgba(30,26,22,.35)";
       for(let k=0;k<3;k++){ g.beginPath(); g.arc(X + hn(x,y,k)*s, Y + hn(y,x,k)*s, s*0.11, 0, Math.PI*2); g.fill(); }
+    } else if(t === GT.DEBRIS){
+      g.fillStyle = "rgba(24,20,16,.55)";
+      for(let k=0;k<5;k++){
+        const rx2 = X + hn(x,y,k)*s, ry2 = Y + hn(y,x,k+2)*s;
+        g.beginPath(); g.arc(rx2, ry2, s*(0.09 + hn(x,y,k+7)*0.09), 0, Math.PI*2); g.fill();
+      }
+      g.strokeStyle = "rgba(200,190,175,.18)"; g.lineWidth = Math.max(0.6, s*0.04);
+      g.beginPath(); g.moveTo(X, Y + s*0.7); g.lineTo(X + s*0.6, Y + s*0.2); g.stroke();
+    } else if(t === GT.CHASM){
+      const gr = g.createLinearGradient(X, Y, X, Y + s);
+      gr.addColorStop(0, "#1a1d25"); gr.addColorStop(1, "#05060a");
+      g.fillStyle = gr; g.fillRect(X, Y, s+0.6, s+0.6);
     } else if(t === GT.SAND || t === GT.SAND_D){
       g.strokeStyle = "rgba(140,116,72,.35)"; g.lineWidth = Math.max(0.6, s*0.03);
       const wy = Y + s*(0.35 + hn(x,y,6)*0.4);
@@ -3045,11 +3601,18 @@ function drawSite(site, cv, o){
   }
 
   // 5. Objets visibles
+  const fog = o.fog;
   for(let k=0;k<site.objects.length;k++){
     const ob = site.objects[k];
     const def = OBJS[ob.type];
     if(!def) continue;
     if(ob.x < x0-2 || ob.x > x1+3 || ob.y < y0-2 || ob.y > y1+3) continue;
+    if(fog){
+      const ci = Math.floor(ob.y)*site.w + Math.floor(ob.x);
+      // On se souvient du mobilier ; une créature, elle, a pu bouger depuis.
+      if(!fog.seen[ci]) continue;
+      if(def.cat === "mob" && !fog.vis[ci]) continue;
+    }
     const X = ob.x*s, Y = ob.y*s;
     if(o.shadow && ob.type !== "rug" && ob.type !== "trap"){
       g.fillStyle = "rgba(12,10,8,.22)";
@@ -3063,6 +3626,27 @@ function drawSite(site, cv, o){
       g.strokeStyle = "#22c55e"; g.lineWidth = 2; g.setLineDash([4,3]);
       g.strokeRect(X - s*0.6, Y - s*0.6, s*1.2, s*1.2);
       g.setLineDash([]);
+    }
+  }
+
+  // 6. Brouillard : noir sur l'inconnu, voile sur le souvenir, pénombre sur le reste
+  if(fog){
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+      const i = y*site.w + x;
+      if(!fog.seen[i]){ g.fillStyle = "#05070c"; g.fillRect(x*s, y*s, s+1, s+1); continue; }
+      if(!fog.vis[i]){ g.fillStyle = "rgba(6,9,16,.66)"; g.fillRect(x*s, y*s, s+1, s+1); continue; }
+      const b = fog.bright[i];
+      if(b < 0.995){ g.fillStyle = "rgba(6,9,16," + ((1-b)*0.6).toFixed(3) + ")"; g.fillRect(x*s, y*s, s+1, s+1); }
+    }
+    // Le groupe, et la portée de sa lumière
+    if(fog.party){
+      const [px, py] = fog.party;
+      g.save();
+      g.translate((px+0.5)*s, (py+0.5)*s);
+      g.strokeStyle = "rgba(240,214,120,.5)"; g.lineWidth = Math.max(1, s*0.06);
+      if(fog.dim < 60){ g.beginPath(); g.arc(0, 0, fog.dim*s, 0, Math.PI*2); g.stroke(); }
+      (OBJS.mob_hero || OBJS.hero).draw(g, s*1.1, { v:1 });
+      g.restore();
     }
   }
   g.restore();
@@ -3120,6 +3704,10 @@ function showTab(which){
     $(pane).classList.toggle("hidden", key !== which);
     $(tab).setAttribute("aria-selected", String(key === which));
   }
+  if(which === "world" && world){
+    const v = worldStage();
+    if(Math.abs($("wCanvas").width - v.w) > 8) fitWorld(); else redrawWorld();
+  }
   // Un panneau masqué mesure 0 : on recadre le plan au moment où il devient visible.
   if(which === "site" && site){
     const v = stageSize();
@@ -3144,15 +3732,38 @@ function worldOpts(){
     sites: parseInt($("wSites").value, 10)
   };
 }
+function worldStage(){
+  const stage = $("wCanvas").parentElement;
+  return { w: Math.max(320, stage.clientWidth - 24),
+           h: Math.max(320, Math.min(820, Math.round(window.innerHeight - 200))) };
+}
+function clampWorldCam(){
+  const s = parseInt($("wScale").value, 10), v = worldStage();
+  const maxX = world.w - v.w/s, maxY = world.h - v.h/s;
+  wcam.x = maxX <= 0 ? maxX/2 : clamp(wcam.x, 0, maxX);
+  wcam.y = maxY <= 0 ? maxY/2 : clamp(wcam.y, 0, maxY);
+}
+function fitWorld(){
+  if(!world) return;
+  const v = worldStage();
+  const s = clamp(Math.floor(Math.min(v.w/world.w, v.h/world.h)), 2, 26);
+  $("wScale").value = s; $("wScaleV").textContent = s + " px";
+  wcam.x = (world.w - v.w/s)/2; wcam.y = (world.h - v.h/s)/2;
+  redrawWorld();
+}
 function renderOpts(){
+  const v = worldStage();
   return {
+    camX: wcam.x, camY: wcam.y, viewW: v.w, viewH: v.h,
     scale: parseInt($("wScale").value, 10),
     shade: $("wShade").checked, roads: $("wRoads").checked, icons: $("wIcons").checked,
     labels: $("wLabels").checked, grid: $("wGrid").checked, parchment: $("wParch").checked
   };
 }
+const wcam = { x:0, y:0 };
 function redrawWorld(){
   if(!world) return;
+  clampWorldCam();
   drawWorld(world, $("wCanvas"), renderOpts());
 }
 function buildWorld(){
@@ -3183,6 +3794,7 @@ function buildWorld(){
   history.replaceState(null, "", "#" + q.toString());
 
   // Les plans locaux appartiennent à ce monde : on rafraîchit la liste et le plan ouvert.
+  fitWorld();
   fillPlaces();
   if(world.pois.length) openSite(sitePoi >= 0 && sitePoi < world.pois.length ? sitePoi : 0);
 }
@@ -3204,6 +3816,36 @@ for(const [id, out, fmt] of [
   $(id).onchange = buildWorld;
 }
 $("wScale").oninput = e => { $("wScaleV").textContent = e.target.value + " px"; redrawWorld(); };
+$("wFit").onclick = fitWorld;
+let wpan = null;
+$("wCanvas").addEventListener("pointerdown", e => {
+  if(!world) return;
+  wpan = { px:e.clientX, py:e.clientY, cx:wcam.x, cy:wcam.y, moved:0 };
+  $("wCanvas").setPointerCapture(e.pointerId);
+});
+$("wCanvas").addEventListener("pointermove", e => {
+  if(!wpan) return;
+  const s = parseInt($("wScale").value, 10);
+  const cv = $("wCanvas"), r = cv.getBoundingClientRect();
+  wpan.moved = Math.max(wpan.moved, Math.abs(e.clientX - wpan.px) + Math.abs(e.clientY - wpan.py));
+  wcam.x = wpan.cx - (e.clientX - wpan.px) * (cv.width / r.width) / s;
+  wcam.y = wpan.cy - (e.clientY - wpan.py) * (cv.height / r.height) / s;
+  redrawWorld();
+});
+let wpanMoved = 0;
+addEventListener("pointerup", () => { if(wpan) wpanMoved = wpan.moved; wpan = null; });
+$("wCanvas").addEventListener("wheel", e => {
+  if(!world) return;
+  e.preventDefault();
+  const cv = $("wCanvas"), r = cv.getBoundingClientRect();
+  const px = (e.clientX - r.left) * (cv.width / r.width), py = (e.clientY - r.top) * (cv.height / r.height);
+  const s = parseInt($("wScale").value, 10);
+  const before = { x: wcam.x + px/s, y: wcam.y + py/s };
+  const next = clamp(s + (e.deltaY < 0 ? Math.max(1, Math.round(s*0.25)) : -Math.max(1, Math.round(s*0.2))), 2, 26);
+  $("wScale").value = next; $("wScaleV").textContent = next + " px";
+  wcam.x = before.x - px/next; wcam.y = before.y - py/next;
+  redrawWorld();
+}, { passive:false });
 for(const id of ["wShade","wRoads","wIcons","wLabels","wGrid","wParch"]) $(id).onchange = redrawWorld;
 
 $("wPng").onclick = () => {
@@ -3286,7 +3928,8 @@ $("dJson").onclick = () => {
 /* ── éditeur de lieu ───────────────────────────────────────── */
 let site = null, sitePoi = -1;
 let tool = "select", tile = GT.GRASS, objType = "tree", selected = -1;
-let editing = false;
+let mode = "read", editing = false;
+let fogCache = null, fogDirty = true;
 const cam = { x:0, y:0 };
 const undoStack = [], redoStack = [];
 const variants = {};        // un lieu peut être retiré au sort sans changer de monde
@@ -3318,7 +3961,9 @@ function serialize(){
   return {
     level: site.level,
     levels: site.levels.map(l => ({ name:l.name, ground:Array.from(l.ground),
-                                    objects: JSON.parse(JSON.stringify(l.objects)) }))
+                                    objects: JSON.parse(JSON.stringify(l.objects)),
+                                    seen: l.seen ? Array.from(l.seen) : null,
+                                    party: l.party || null }))
   };
 }
 function persist(){
@@ -3340,13 +3985,33 @@ function siteRenderOpts(){
   const v = stageSize();
   return { scale: parseInt($("sScale").value, 10), grid: $("sGrid").checked,
            shadow: $("sShadow").checked, selected: editing ? selected : -1,
-           camX: cam.x, camY: cam.y, viewW: v.w, viewH: v.h };
+           camX: cam.x, camY: cam.y, viewW: v.w, viewH: v.h, fog: fogCache };
 }
-function redrawSite(){ if(site){ clampCam(); drawSite(site, $("sCanvas"), siteRenderOpts()); } }
+/* Recalcule ce que le groupe voit d'où il se trouve. */
+function updateFog(){
+  if(mode !== "play" || !site){ fogCache = null; return; }
+  const lvl = site.levels[site.level];
+  if(!lvl.seen || lvl.seen.length !== site.w*site.h) lvl.seen = new Uint8Array(site.w*site.h);
+  if(!lvl.party) lvl.party = defaultParty(site);
+  const light = $("sLight").value;
+  const out = computeVision(site, viewersOf(lvl, site), light, $("sLamps").checked);
+  if($("sMemory").checked){ for(let i=0;i<out.vis.length;i++) if(out.vis[i]) lvl.seen[i] = 1; }
+  else lvl.seen = out.vis;
+  fogCache = { vis: out.vis, bright: out.bright, seen: lvl.seen, party: lvl.party,
+               dim: (LIGHTS[light] || LIGHTS.torch).dim };
+  fogDirty = false;
+}
+function redrawSite(){
+  if(!site) return;
+  clampCam();
+  if(mode === "play" && (fogDirty || !fogCache)) updateFog();
+  if(mode !== "play") fogCache = null;
+  drawSite(site, $("sCanvas"), siteRenderOpts());
+}
 function fitView(){
   if(!site) return;
   const v = stageSize();
-  const s = clamp(Math.floor(Math.min(v.w/site.w, v.h/site.h)), 4, 44);
+  const s = clamp(Math.floor(Math.min(v.w/site.w, v.h/site.h)), 3, 44);
   $("sScale").value = s; $("sScaleV").textContent = s + " px";
   cam.x = (site.w - v.w/s)/2; cam.y = (site.h - v.h/s)/2;
   redrawSite();
@@ -3372,7 +4037,9 @@ function openSite(index, forceNew){
       if(saved){
         const sn = JSON.parse(saved);
         if(sn.levels && sn.levels.length && sn.levels[0].ground.length === site.w*site.h){
-          site.levels = sn.levels.map(l => ({ name:l.name, ground:Uint8Array.from(l.ground), objects:l.objects }));
+          site.levels = sn.levels.map(l => ({ name:l.name, ground:Uint8Array.from(l.ground), objects:l.objects,
+                                              seen: l.seen ? Uint8Array.from(l.seen) : null,
+                                              party: l.party || null }));
           bindLevel(site, clamp(sn.level || 0, 0, site.levels.length-1));
         }
       }
@@ -3380,6 +4047,7 @@ function openSite(index, forceNew){
   } else persist();
 
   $("sPlace").value = String(index);
+  fogDirty = true;
   fillLevels();
   $("sInfo").textContent = KIND_LABEL[poi.kind] + " · " + site.w + "×" + site.h + " cases"
     + " · " + site.levels.length + (site.levels.length > 1 ? " étages" : " étage")
@@ -3400,7 +4068,7 @@ $("sLevel").onchange = e => {
   if(!site) return;
   useLevel(site, parseInt(e.target.value, 10));
   undoStack.length = 0; redoStack.length = 0; selected = -1;
-  redrawSite();
+  fogDirty = true; redrawSite();
 };
 $("sAddLevel").onclick = () => {
   if(!site) return;
@@ -3424,15 +4092,53 @@ $("sReset").onclick = () => {
   openSite(sitePoi, true);
 };
 
-/* mode édition : sans la case cochée, la carte se contente de se promener */
-$("sEdit").onchange = e => {
-  editing = e.target.checked;
+/* Trois modes : on consulte, on joue, ou on modifie. */
+function setMode(m){
+  mode = m; editing = (m === "edit");
   $("sEditTools").disabled = !editing;
   for(const fs of document.querySelectorAll(".editOnly")) fs.disabled = !editing;
-  $("sCanvas").style.cursor = editing ? (tool === "select" ? "grab" : "crosshair") : "grab";
-  selected = -1;
+  $("sVision").disabled = (m !== "play");
+  $("sCanvas").style.cursor = editing && tool !== "select" ? "crosshair" : "grab";
+  selected = -1; fogDirty = true;
   redrawSite();
+}
+for(const id of ["mRead","mPlay","mEdit"]) $(id).onchange = e => { if(e.target.checked) setMode(e.target.value); };
+for(const id of ["sLight","sLamps","sMemory"]) $(id).onchange = () => { fogDirty = true; redrawSite(); };
+$("sReveal").onclick = () => {
+  if(!site) return;
+  const lvl = site.levels[site.level];
+  lvl.seen = new Uint8Array(site.w*site.h).fill(1);
+  fogDirty = true; redrawSite(); persist();
 };
+$("sForget").onclick = () => {
+  if(!site) return;
+  site.levels[site.level].seen = new Uint8Array(site.w*site.h);
+  fogDirty = true; redrawSite(); persist();
+};
+/* En mode jeu : un clic ouvre une porte ou déplace le groupe. */
+function playClick(c){
+  if(!site || c.x < 0 || c.y < 0 || c.x >= site.w || c.y >= site.h) return;
+  const door = site.objects.find(o => o.type === "door"
+    && Math.floor(o.x) === c.x && Math.floor(o.y) === c.y);
+  if(door){ door.open = !door.open; fogDirty = true; persist(); redrawSite(); return; }
+  const t = site.ground[c.y*site.w + c.x];
+  if(BLOCKS_MOVE(t)) return;
+  site.levels[site.level].party = [c.x, c.y];
+  fogDirty = true; persist(); redrawSite();
+}
+function stepParty(dx, dy){
+  if(mode !== "play" || !site) return;
+  const lvl = site.levels[site.level];
+  if(!lvl.party) lvl.party = defaultParty(site);
+  const nx = clamp(lvl.party[0] + dx, 0, site.w-1), ny = clamp(lvl.party[1] + dy, 0, site.h-1);
+  const t = site.ground[ny*site.w + nx];
+  if(BLOCKS_MOVE(t)) return;
+  const shut = site.objects.some(o => o.type === "door" && !o.open
+    && Math.floor(o.x) === nx && Math.floor(o.y) === ny);
+  if(shut) return;                                   // une porte fermée, ça se pousse d'abord
+  lvl.party = [nx, ny];
+  fogDirty = true; redrawSite(); persist();
+}
 
 /* palettes */
 function buildPalettes(){
@@ -3521,9 +4227,9 @@ $("sCanvas").addEventListener("pointerdown", e => {
   const c = cellFromEvent(e);
   $("sCanvas").setPointerCapture(e.pointerId);
 
-  // Molette enfoncée, clic droit, ou mode lecture : on déplace la carte.
+  // Molette enfoncée, clic droit, ou hors édition : on déplace la carte.
   if(!editing || e.button === 1 || e.button === 2){
-    panning = { px:e.clientX, py:e.clientY, cx:cam.x, cy:cam.y };
+    panning = { px:e.clientX, py:e.clientY, cx:cam.x, cy:cam.y, moved:0, cell:c };
     $("sCanvas").style.cursor = "grabbing";
     return;
   }
@@ -3559,6 +4265,8 @@ $("sCanvas").addEventListener("pointermove", e => {
   if(panning){
     const s = parseInt($("sScale").value, 10);
     const cv = $("sCanvas"), r = cv.getBoundingClientRect();
+    panning.moved = Math.max(panning.moved || 0,
+                             Math.abs(e.clientX - panning.px) + Math.abs(e.clientY - panning.py));
     cam.x = panning.cx - (e.clientX - panning.px) * (cv.width / r.width) / s;
     cam.y = panning.cy - (e.clientY - panning.py) * (cv.height / r.height) / s;
     redrawSite(); return;
@@ -3585,7 +4293,12 @@ $("sCanvas").addEventListener("pointermove", e => {
 addEventListener("pointerup", () => {
   if(painting || dragging >= 0) persist();
   painting = false; dragging = -1;
-  if(panning){ panning = null; $("sCanvas").style.cursor = editing && tool !== "select" ? "crosshair" : "grab"; }
+  if(panning){
+    // Un clic net, sans glisser : c'est une action de jeu, pas un déplacement de carte.
+    if(mode === "play" && (panning.moved || 0) < 5 && panning.cell) playClick(panning.cell);
+    panning = null;
+    $("sCanvas").style.cursor = editing && tool !== "select" ? "crosshair" : "grab";
+  }
 });
 // Molette : zoom centré sur le curseur
 $("sCanvas").addEventListener("wheel", e => {
@@ -3593,7 +4306,7 @@ $("sCanvas").addEventListener("wheel", e => {
   e.preventDefault();
   const before = cellFromEvent(e);
   const s = parseInt($("sScale").value, 10);
-  const next = clamp(s + (e.deltaY < 0 ? 2 : -2), 4, 44);
+  const next = clamp(s + (e.deltaY < 0 ? Math.max(1, Math.round(s*0.2)) : -Math.max(1, Math.round(s*0.18))), 3, 44);
   $("sScale").value = next; $("sScaleV").textContent = next + " px";
   const cv = $("sCanvas"), r = cv.getBoundingClientRect();
   const px = (e.clientX - r.left) * (cv.width / r.width), py = (e.clientY - r.top) * (cv.height / r.height);
@@ -3660,9 +4373,9 @@ $("sFile").onchange = e => {
 function poiAtEvent(e){
   if(!world) return -1;
   const cv = $("wCanvas"), r = cv.getBoundingClientRect();
-  const { s, pad } = lastWorldView;
-  const x = ((e.clientX - r.left) * (cv.width / r.width)  - pad) / s;
-  const y = ((e.clientY - r.top)  * (cv.height / r.height) - pad) / s;
+  const { s, camX, camY } = lastWorldView;
+  const x = (e.clientX - r.left) * (cv.width / r.width)  / s + camX;
+  const y = (e.clientY - r.top)  * (cv.height / r.height) / s + camY;
   let best = -1, bd = 2.6;
   world.pois.forEach((p, i) => {
     const d = Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y);
@@ -3671,6 +4384,7 @@ function poiAtEvent(e){
   return best;
 }
 $("wCanvas").addEventListener("click", e => {
+  if(wpanMoved > 5) return;              // c'était un déplacement de carte
   const i = poiAtEvent(e);
   if(i < 0) return;
   showTab("site");
@@ -3691,6 +4405,10 @@ addEventListener("keydown", e => {
   if((e.ctrlKey || e.metaKey) && (e.key === "y" || e.key === "Y")){ e.preventDefault(); $("sRedo").click(); return; }
   if(e.metaKey || e.ctrlKey || e.altKey) return;
 
+  if(siteTab && site && mode === "play"){
+    const step = { ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0] }[e.key];
+    if(step){ e.preventDefault(); stepParty(step[0], step[1]); return; }
+  }
   if(siteTab && site && editing){
     if((e.key === "Delete" || e.key === "Backspace") && selected >= 0){
       e.preventDefault(); commit(); site.objects.splice(selected, 1); selected = -1; redrawSite(); persist(); return;

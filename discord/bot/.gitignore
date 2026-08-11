@@ -1,0 +1,12 @@
+# Le token du bot vit ici. Jamais commit.
+.env
+.env.*
+!.env.example
+
+# Donnees runtime (niveaux, quetes, parrainages, config du serveur)
+donnees/
+*.sqlite
+*.db
+
+node_modules/
+*.log

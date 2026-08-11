@@ -1,0 +1,20 @@
+{
+  "name": "bot-communaute",
+  "version": "1.0.0",
+  "description": "Le bot maison du serveur : installation du serveur, onboarding, niveaux par saison, quetes, parrainage, vocaux temporaires, tickets, suggestions, protection anti-raid.",
+  "private": true,
+  "license": "MIT",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "verifier": "node src/verifier.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5"
+  }
+}
